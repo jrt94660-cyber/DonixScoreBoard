@@ -95,7 +95,15 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private void loadPlayer(Player player) {
         if (isBedrock(player)) return;
         originalBoards.putIfAbsent(player.getUniqueId(), player.getScoreboard());
-        String stored = getConfig().getString("players." + player.getUniqueId());
+        String stored = getConfig().getString("player-modes." + player.getUniqueId());
+        // Migrate the original mode-only setting without relying on the old shared path.
+        if (stored == null) {
+            String legacyStored = getConfig().getString("players." + player.getUniqueId());
+            if (legacyStored != null && !legacyStored.contains(".")) {
+                stored = legacyStored;
+                getConfig().set("player-modes." + player.getUniqueId(), stored);
+            }
+        }
         Mode mode;
         try {
             mode = stored == null
@@ -120,7 +128,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         }
 
         modes.put(player.getUniqueId(), mode);
-        getConfig().set("players." + player.getUniqueId(), mode.name());
+        getConfig().set("player-modes." + player.getUniqueId(), mode.name());
         saveConfig();
         render(player);
 
@@ -176,7 +184,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             String feature = key.substring("feature_".length());
             if (List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams").contains(feature)
                 && modes.getOrDefault(player.getUniqueId(), Mode.LEGACY) == Mode.LEGACY) {
-                String path = "players." + player.getUniqueId() + ".features." + feature;
+                String path = "player-features." + player.getUniqueId() + "." + feature;
                 getConfig().set(path, !isFeatureEnabled(player, feature));
                 saveConfig();
                 render(player);
@@ -199,7 +207,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 getLogger().warning("Could not enable TAB Sidebar for " + player.getName()
                     + "; reverting to Legacy Sidebar.");
                 modes.put(id, Mode.LEGACY);
-                getConfig().set("players." + id, Mode.LEGACY.name());
+                getConfig().set("player-modes." + id, Mode.LEGACY.name());
                 saveConfig();
                 renderLegacy(player);
             }
@@ -211,6 +219,10 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private void renderLegacy(Player player) {
+        if (Bukkit.getScoreboardManager() == null) {
+            getLogger().severe("Cannot create Legacy Sidebar: the server scoreboard manager is unavailable.");
+            return;
+        }
         Scoreboard board = legacyBoards.computeIfAbsent(player.getUniqueId(),
             ignored -> Bukkit.getScoreboardManager().getNewScoreboard());
 
@@ -240,7 +252,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         int score = lines.size();
         for (String raw : lines) {
             String entry = color(expand(player, raw));
-            if (entry.length() > 128) entry = entry.substring(0, 128);
+            if (entry.length() > 40) entry = entry.substring(0, 40);
             if (entry.isBlank()) entry = " ";
             sidebar.getScore(entry).setScore(score--);
         }
@@ -286,7 +298,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private boolean isFeatureEnabled(Player player, String feature) {
-        String playerPath = "players." + player.getUniqueId() + ".features." + feature;
+        String playerPath = "player-features." + player.getUniqueId() + "." + feature;
         return getConfig().getBoolean(playerPath,
             getConfig().getBoolean("features." + feature + ".enabled", true));
     }
