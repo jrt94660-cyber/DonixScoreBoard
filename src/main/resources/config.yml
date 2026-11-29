@@ -9,11 +9,12 @@ refresh-interval: 20
 java-only: true
 
 legacy:
+  # Applied automatically to the title and every line in the Legacy Sidebar.
+  # Set to "" to disable the default shadow. Supports any MiniMessage style tag.
+  # Examples: <shadow:#000000:1> or <shadow:#000000:0.65>
+  text-prefix: "<shadow:#000000:1>"
   # MiniMessage formatting is supported: named colors, exact hex colors,
   # gradients, rainbow, bold, italic, underlined, strikethrough, and reset.
-  # Examples: <#FF00AA>Hex text</#FF00AA>
-  #           <gradient:#FF0000:#00FF00>Gradient text</gradient>
-  #           <bold><#12ABEF>Bold hex text</#12ABEF></bold>
   title: "<gradient:#38BDFB:#8AE4FE><bold>YOUR SERVER</bold></gradient>"
   # Always-visible lines. Feature lines below are appended when enabled.
   lines:
