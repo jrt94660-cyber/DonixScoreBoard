@@ -73,6 +73,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Scoreboard original = originalBoards.get(player.getUniqueId());
             if (original != null) player.setScoreboard(original);
+            setTabSidebarVisible(player, true);
         }
         legacyBoards.clear();
         originalBoards.clear();
