@@ -1,0 +1,31 @@
+# Default mode for players who have not selected a mode yet.
+default-mode: LEGACY
+
+# Refresh interval in ticks (20 ticks = 1 second).
+refresh-interval: 20
+
+# Players using Floodgate/Geyser can be excluded from all DonixScoreBoard UI.
+# Native dialogs and this plugin's mode selector are Java-only.
+java-only: true
+
+tab:
+  title: "<aqua><bold>SERVER</bold></aqua>"
+  # Tab mode uses the vanilla player-list score column, not the sidebar.
+  score: 0
+
+legacy:
+  title: "<gradient:#38BDFB:#8AE4FE><bold>YOUR SERVER</bold></gradient>"
+  lines:
+    - "<gray>----------------"
+    - "<white>Player: <aqua>%player%"
+    - "<white>World: <aqua>%world%"
+    - "<white>Online: <aqua>%online%"
+    - "<white>Ping: <aqua>%ping%ms"
+    - "<gray>----------------"
+    - "<yellow>play.example.net"
+
+messages:
+  prefix: "<dark_gray>[<aqua>DonixScoreBoard</aqua>]</dark_gray> "
+  switched: "<green>Scoreboard mode changed to <white>%mode%</white>.</green>"
+  java-only: "<red>This feature is currently available to Java Edition players only.</red>"
+  no-permission: "<red>You do not have permission.</red>"
