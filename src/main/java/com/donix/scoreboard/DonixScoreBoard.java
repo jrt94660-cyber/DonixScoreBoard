@@ -9,8 +9,8 @@ import io.papermc.paper.registry.data.dialog.ActionButton;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -150,7 +150,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private Component mm(String input) { return MM.deserialize(input == null ? "" : input); }
-    private String color(String input) { return ChatColor.translateAlternateColorCodes('&', input); }
+    private String color(String input) { return LegacyComponentSerializer.legacySection().serialize(MM.deserialize(input)); }
     private Component message(String path) { return mm(getConfig().getString("messages.prefix", "") + getConfig().getString("messages." + path, "")); }
 
     private boolean isBedrock(Player player) {
