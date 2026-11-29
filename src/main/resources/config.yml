@@ -5,9 +5,6 @@ default-mode: LEGACY
 # Refresh interval for the custom Legacy Sidebar (20 ticks = 1 second).
 refresh-interval: 20
 
-# Players using Floodgate/Geyser are excluded from this Java-only selector.
-java-only: true
-
 legacy:
   # Applied automatically to the title and every line in the Legacy Sidebar.
   # Set to "" to disable the default shadow. Supports any MiniMessage style tag.
@@ -55,6 +52,5 @@ features:
 messages:
   prefix: "<dark_gray>[<aqua>DonixScoreBoard</aqua>]</dark_gray> "
   switched: "<green>Sidebar changed to <white>%mode%</white>.</green>"
-  java-only: "<red>This feature is currently available to Java Edition players only.</red>"
   tab-unavailable: "<red>TAB Sidebar is unavailable. Make sure the TAB plugin and its scoreboard feature are enabled.</red>"
   no-permission: "<red>You do not have permission.</red>"
