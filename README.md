@@ -1,27 +1,29 @@
 # DonixScoreBoard
 
-A Paper plugin that lets Java Edition players switch between two scoreboard display modes.
+A Paper plugin that gives Java Edition players a native-dialog selector between two **sidebar** scoreboard providers.
 
 ## Modes
 
-- **Tab Scoreboard**: Uses the vanilla player-list score column (the number shown beside player names while holding Tab).
-- **Legacy Scoreboard**: Uses the traditional sidebar scoreboard.
+- **TAB Sidebar** — shows the sidebar configured in the TAB plugin. The plugin uses TAB's public API to control its visibility.
+- **Legacy Sidebar** — shows this plugin's own traditional sidebar, configured in `config.yml`.
 
-## Commands
+The player list / tablist remains fully managed by the TAB plugin. DonixScoreBoard does not register or modify a player-list objective.
 
-- `/scoreboard` (aliases: `/sb`, `/boards`) — opens the native Minecraft dialog selector.
-- `/scoreboardmode <tab|legacy>` — switches mode directly.
+## Command
+
+- `/scb` — opens the native Minecraft dialog selector.
 
 Permission: `donixscoreboard.use` (default: true).
 
-## Compatibility
+## Dependencies and compatibility
 
-- Paper 1.21.8+ (Dialog API required).
+- Paper 1.21.8+ (native Dialog API required).
 - Java 21+.
-- The selector is Java Edition only. Bedrock players are excluded when Floodgate is installed.
+- TAB plugin required to use **TAB Sidebar** mode. TAB's scoreboard feature must be enabled in its own `config.yml`.
+- Floodgate is optional and used to exclude Bedrock players from this Java-only selector.
 
 ## Configuration
 
-Edit `plugins/DonixScoreBoard/config.yml`. Modes are stored per UUID in the plugin config and persist across reconnects.
+Edit `plugins/DonixScoreBoard/config.yml`. The selected mode is saved per UUID and persists across reconnects and restarts. Legacy sidebar title and lines are configurable.
 
 Build with `mvn clean package`. The JAR is generated in `target/`.
