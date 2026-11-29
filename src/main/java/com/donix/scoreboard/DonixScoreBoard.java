@@ -42,7 +42,12 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
 
-        Objects.requireNonNull(getCommand("scb")).setExecutor((sender, command, label, args) -> {
+        if (getCommand("scb") == null) {
+            getLogger().severe("Command 'scb' is missing from plugin.yml. Disabling DonixScoreBoard.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        getCommand("scb").setExecutor((sender, command, label, args) -> {
             if (!(sender instanceof Player player)) {
                 sender.sendMessage("Players only.");
                 return true;
@@ -291,7 +296,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 }
             }
             return false;
-        } catch (ReflectiveOperationException | LinkageError ex) {
+        } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
             getLogger().warning("TAB API call failed: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
             return false;
         }
@@ -314,7 +319,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 Class<?> papi = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
                 expanded = (String) papi.getMethod("setPlaceholders", Player.class, String.class)
                     .invoke(null, player, expanded);
-            } catch (ReflectiveOperationException ex) {
+            } catch (ReflectiveOperationException | RuntimeException ex) {
                 getLogger().warning("Could not parse PlaceholderAPI placeholders: " + ex.getMessage());
             }
         }
