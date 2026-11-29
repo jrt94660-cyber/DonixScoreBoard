@@ -130,21 +130,31 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
 
     private void openSelector(Player player) {
         Mode current = modes.getOrDefault(player.getUniqueId(), Mode.LEGACY);
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(ActionButton.builder(Component.text((current == Mode.TAB_SIDEBAR ? "✓ " : "") + "TAB Sidebar"))
+            .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null)).build());
+        buttons.add(ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Sidebar"))
+            .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null)).build());
+
+        // Feature controls are intentionally available only while Legacy Sidebar is selected.
+        if (current == Mode.LEGACY) {
+            for (String feature : List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams")) {
+                boolean enabled = isFeatureEnabled(player, feature);
+                String label = feature.substring(0, 1).toUpperCase(Locale.ROOT) + feature.substring(1);
+                buttons.add(ActionButton.builder(Component.text(label + ": " + (enabled ? "ON" : "OFF")))
+                    .action(DialogAction.customClick(Key.key("donixscoreboard", "feature_" + feature), null)).build());
+            }
+        }
+
+        String modeName = current == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar";
+        String description = "Choose your sidebar scoreboard.\\nCurrent mode: " + modeName;
+        if (current == Mode.LEGACY) description += "\\nToggle the Legacy Sidebar lines below.";
         Dialog dialog = Dialog.create(builder -> builder.empty()
             .base(DialogBase.builder(Component.text("Scoreboard Settings"))
-                .body(List.of(DialogBody.plainMessage(Component.text(
-                    "Choose your sidebar scoreboard.\nCurrent mode: "
-                        + (current == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar")))))
+                .body(List.of(DialogBody.plainMessage(Component.text(description))))
                 .canCloseWithEscape(true)
                 .build())
-            .type(DialogType.multiAction(List.of(
-                ActionButton.builder(Component.text((current == Mode.TAB_SIDEBAR ? "✓ " : "") + "TAB Sidebar"))
-                    .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null))
-                    .build(),
-                ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Sidebar"))
-                    .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null))
-                    .build()
-            ), null, 1))
+            .type(DialogType.multiAction(buttons, null, 1))
         );
         player.showDialog(dialog);
     }
