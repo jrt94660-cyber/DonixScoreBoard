@@ -10,6 +10,7 @@ java-only: true
 
 legacy:
   title: "<gradient:#38BDFB:#8AE4FE><bold>YOUR SERVER</bold></gradient>"
+  # Always-visible lines. Feature lines below are appended when enabled.
   lines:
     - "<gray>----------------"
     - "<white>Player: <aqua>%player%"
@@ -17,7 +18,32 @@ legacy:
     - "<white>Online: <aqua>%online%"
     - "<white>Ping: <aqua>%ping%ms"
     - "<gray>----------------"
-    - "<yellow>play.example.net"
+
+# Toggle individual information lines in Legacy Sidebar.
+# PlaceholderAPI is optional. Install it and the relevant expansions/plugins
+# to resolve placeholders from your economy, statistics, keys, and teams plugins.
+features:
+  money:
+    enabled: true
+    line: "<white>Money: <green>%vault_eco_balance_formatted%"
+  shards:
+    enabled: true
+    line: "<white>Shards: <light_purple>%coinsengine_balance_clean_shards%"
+  kills:
+    enabled: true
+    line: "<white>Kills: <red>%statistic_player_kills%"
+  deaths:
+    enabled: true
+    line: "<white>Deaths: <red>%statistic_deaths%"
+  playtime:
+    enabled: true
+    line: "<white>Playtime: <yellow>%statistic_time_played%"
+  keyall:
+    enabled: true
+    line: "<white>KeyAll: <gold>%keyall_placeholder%"
+  teams:
+    enabled: true
+    line: "<white>Team: <aqua>%team_placeholder%"
 
 messages:
   prefix: "<dark_gray>[<aqua>DonixScoreBoard</aqua>]</dark_gray> "
