@@ -9,8 +9,8 @@ import io.papermc.paper.registry.data.dialog.ActionButton;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -19,6 +19,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
+import org.bukkit.scoreboard.Team;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -30,6 +31,7 @@ import java.util.*;
 
 public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
+    private static final List<String> FEATURES = List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams");
     private final Map<UUID, Mode> modes = new HashMap<>();
     private final Map<UUID, Scoreboard> legacyBoards = new HashMap<>();
     private final Map<UUID, Scoreboard> originalBoards = new HashMap<>();
@@ -101,7 +103,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         if (isBedrock(player)) return;
         originalBoards.putIfAbsent(player.getUniqueId(), player.getScoreboard());
         String stored = getConfig().getString("player-modes." + player.getUniqueId());
-        // Migrate the original mode-only setting without relying on the old shared path.
         if (stored == null) {
             String legacyStored = getConfig().getString("players." + player.getUniqueId());
             if (legacyStored != null && !legacyStored.contains(".")) {
@@ -131,12 +132,10 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             player.sendMessage(message("tab-unavailable"));
             return;
         }
-
         modes.put(player.getUniqueId(), mode);
         getConfig().set("player-modes." + player.getUniqueId(), mode.name());
         saveConfig();
         render(player);
-
         String display = mode == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar";
         player.sendMessage(message("switched").replaceText(b -> b.matchLiteral("%mode%").replacement(display)));
     }
@@ -149,9 +148,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         buttons.add(ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Sidebar"))
             .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null)).build());
 
-        // Feature controls are intentionally available only while Legacy Sidebar is selected.
         if (current == Mode.LEGACY) {
-            for (String feature : List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams")) {
+            for (String feature : FEATURES) {
                 boolean enabled = isFeatureEnabled(player, feature);
                 String label = feature.substring(0, 1).toUpperCase(Locale.ROOT) + feature.substring(1);
                 buttons.add(ActionButton.builder(Component.text(label + ": " + (enabled ? "ON" : "OFF")))
@@ -177,7 +175,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         if (!(event.getCommonConnection() instanceof PlayerGameConnection connection)) return;
         Player player = connection.getPlayer();
         if (!player.hasPermission("donixscoreboard.use") || isBedrock(player)) return;
-
         String key = event.getIdentifier().value();
         if (key.equals("mode_tab")) {
             setMode(player, Mode.TAB_SIDEBAR);
@@ -187,8 +184,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             openSelector(player);
         } else if (key.startsWith("feature_")) {
             String feature = key.substring("feature_".length());
-            if (List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams").contains(feature)
-                && modes.getOrDefault(player.getUniqueId(), Mode.LEGACY) == Mode.LEGACY) {
+            if (FEATURES.contains(feature) && modes.getOrDefault(player.getUniqueId(), Mode.LEGACY) == Mode.LEGACY) {
                 String path = "player-features." + player.getUniqueId() + "." + feature;
                 getConfig().set(path, !isFeatureEnabled(player, feature));
                 saveConfig();
@@ -200,11 +196,9 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
 
     private void render(Player player) {
         if (!player.isOnline() || isBedrock(player)) return;
-
         UUID id = player.getUniqueId();
         Mode mode = modes.getOrDefault(id, Mode.LEGACY);
-        Scoreboard original = originalBoards.computeIfAbsent(id,
-            ignored -> player.getScoreboard());
+        Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
 
         if (mode == Mode.TAB_SIDEBAR) {
             player.setScoreboard(original);
@@ -218,7 +212,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             }
             return;
         }
-
         setTabSidebarVisible(player, false);
         renderLegacy(player);
     }
@@ -231,48 +224,57 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         Scoreboard board = legacyBoards.computeIfAbsent(player.getUniqueId(),
             ignored -> Bukkit.getScoreboardManager().getNewScoreboard());
 
+        String textPrefix = getConfig().getString("legacy.text-prefix", "");
+        String title = textPrefix + getConfig().getString("legacy.title", "Scoreboard");
         Objective sidebar = board.getObjective("dx_side");
         if (sidebar == null) {
-            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY,
-                mm(getConfig().getString("legacy.title", "Scoreboard")));
+            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(title));
         } else {
-            sidebar.displayName(mm(getConfig().getString("legacy.title", "Scoreboard")));
+            sidebar.displayName(mm(title));
         }
         sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
 
         List<String> lines = new ArrayList<>(getConfig().getStringList("legacy.lines"));
-        for (String feature : List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams")) {
+        for (String feature : FEATURES) {
             if (!isFeatureEnabled(player, feature)) continue;
             String line = getConfig().getString("features." + feature + ".line", "");
             if (line != null && !line.isBlank()) lines.add(line);
         }
 
-        // Remove only entries owned by this objective before redrawing, preventing stale/duplicate lines.
+        // Clear the previous objective entries and only the line teams owned by this plugin.
         for (String entry : new HashSet<>(board.getEntries())) {
-            if (sidebar.getScore(entry).isScoreSet()) {
-                sidebar.getScore(entry).resetScore();
-            }
+            if (sidebar.getScore(entry).isScoreSet()) sidebar.getScore(entry).resetScore();
+        }
+        for (Team team : new HashSet<>(board.getTeams())) {
+            if (team.getName().startsWith("dxl")) team.unregister();
         }
 
         int score = lines.size();
-        for (String raw : lines) {
-            String entry = color(expand(player, raw));
-            if (entry.length() > 40) entry = entry.substring(0, 40);
-            if (entry.isBlank()) entry = " ";
+        for (int i = 0; i < lines.size(); i++) {
+            String raw = lines.get(i);
+            String teamName = "dxl" + Integer.toString(i, 36);
+            String entry = uniqueEntry(i);
+            Team lineTeam = board.registerNewTeam(teamName);
+            lineTeam.addEntry(entry);
+            lineTeam.prefix(mm(textPrefix + expand(player, raw)));
             sidebar.getScore(entry).setScore(score--);
         }
         player.setScoreboard(board);
     }
 
-    /*
-     * Uses TAB's public API reflectively so TAB remains an optional dependency.
-     * TAB's ScoreboardManager controls the visibility of its configured sidebar.
-     */
+    private String uniqueEntry(int index) {
+        ChatColor[] colors = ChatColor.values();
+        int first = index / 16;
+        int second = index % 16;
+        if (first >= 16) first = first % 16;
+        return ChatColor.COLOR_CHAR + String.valueOf(colors[first].getChar())
+            + ChatColor.COLOR_CHAR + colors[second].getChar();
+    }
+
     private boolean isTabSidebarAvailable() {
         if (!Bukkit.getPluginManager().isPluginEnabled("TAB")) return false;
         try {
-            Object api = Class.forName("me.neznamy.tab.api.TabAPI")
-                .getMethod("getInstance").invoke(null);
+            Object api = Class.forName("me.neznamy.tab.api.TabAPI").getMethod("getInstance").invoke(null);
             Object manager = api.getClass().getMethod("getScoreboardManager").invoke(api);
             return manager != null;
         } catch (ReflectiveOperationException | LinkageError ex) {
@@ -288,7 +290,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             Object tabPlayer = apiClass.getMethod("getPlayer", UUID.class).invoke(api, player.getUniqueId());
             Object manager = apiClass.getMethod("getScoreboardManager").invoke(api);
             if (tabPlayer == null || manager == null) return false;
-
             for (Method method : manager.getClass().getMethods()) {
                 if (method.getName().equals("setScoreboardVisible") && method.getParameterCount() == 3) {
                     method.invoke(manager, tabPlayer, visible, false);
@@ -304,8 +305,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
 
     private boolean isFeatureEnabled(Player player, String feature) {
         String playerPath = "player-features." + player.getUniqueId() + "." + feature;
-        return getConfig().getBoolean(playerPath,
-            getConfig().getBoolean("features." + feature + ".enabled", true));
+        return getConfig().getBoolean(playerPath, getConfig().getBoolean("features." + feature + ".enabled", true));
     }
 
     private String expand(Player player, String input) {
@@ -313,7 +313,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             .replace("%world%", player.getWorld().getName())
             .replace("%online%", String.valueOf(Bukkit.getOnlinePlayers().size()))
             .replace("%ping%", String.valueOf(player.getPing()));
-
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             try {
                 Class<?> papi = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
@@ -330,13 +329,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         return MM.deserialize(input == null ? "" : input);
     }
 
-    private String color(String input) {
-        return LegacyComponentSerializer.legacySection().serialize(MM.deserialize(input));
-    }
-
     private Component message(String path) {
-        return mm(getConfig().getString("messages.prefix", "")
-            + getConfig().getString("messages." + path, ""));
+        return mm(getConfig().getString("messages.prefix", "") + getConfig().getString("messages." + path, ""));
     }
 
     private boolean isBedrock(Player player) {
@@ -344,8 +338,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         try {
             Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi");
             Object instance = api.getMethod("getInstance").invoke(null);
-            return (boolean) api.getMethod("isFloodgatePlayer", UUID.class)
-                .invoke(instance, player.getUniqueId());
+            return (boolean) api.getMethod("isFloodgatePlayer", UUID.class).invoke(instance, player.getUniqueId());
         } catch (ReflectiveOperationException ignored) {
             return false;
         }
