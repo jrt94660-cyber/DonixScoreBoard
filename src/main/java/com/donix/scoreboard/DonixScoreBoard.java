@@ -1,11 +1,11 @@
 package com.donix.scoreboard;
 
 import io.papermc.paper.dialog.Dialog;
-import io.papermc.paper.dialog.DialogAction;
-import io.papermc.paper.dialog.DialogBase;
-import io.papermc.paper.dialog.DialogType;
-import io.papermc.paper.dialog.body.DialogBody;
-import io.papermc.paper.dialog.type.ActionButton;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.ActionButton;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -103,7 +103,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 .body(List.of(DialogBody.plainMessage(Component.text("Choose how your scoreboard should appear.\nCurrent mode: " + (current == Mode.TAB ? "Tab Scoreboard" : "Legacy Scoreboard")))))
                 .canCloseWithEscape(true).build())
             .type(DialogType.multiAction(List.of(
-                ActionButton.builder(Component.text((current == Mode.TAB ? "✓ " : "") + "Tab Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null)).build(),
+                ActionButton.builder(Component.text((current == Mode.TAB ? "✓ " : "") + "Tab Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null, 1)).build(),
                 ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null)).build()
             ), null))
         );
@@ -133,10 +133,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             for (Player online : Bukkit.getOnlinePlayers()) {
                 tab.getScore(online.getName()).setScore(Math.max(0, getConfig().getInt("tab.score", 0)));
             }
-            clearEntries(sidebar);
         } else {
-            clearEntries(tab);
-            clearEntries(sidebar);
             List<String> lines = getConfig().getStringList("legacy.lines");
             int score = lines.size();
             for (String raw : lines) {
@@ -146,10 +143,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             }
         }
         player.setScoreboard(board);
-    }
-
-    private void clearEntries(Objective objective) {
-        for (String entry : new HashSet<>(objective.getScoreboard().getEntries())) objective.getScoreboard().resetScores(entry);
     }
 
     private String expand(Player player, String input) {
