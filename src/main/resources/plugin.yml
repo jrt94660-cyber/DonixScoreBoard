@@ -2,18 +2,14 @@ name: DonixScoreBoard
 version: 1.0.0
 main: com.donix.scoreboard.DonixScoreBoard
 api-version: '1.21'
-softdepend: [floodgate]
+softdepend: [TAB, floodgate]
 authors: [jrt94660-cyber]
-description: Switch between a player-list scoreboard and a classic sidebar using native Java dialogs.
+description: Java-only selector between TAB's sidebar and a custom legacy sidebar.
 commands:
-  scoreboard:
-    description: Open the scoreboard mode selector.
-    aliases: [sb, boards]
-    usage: /scoreboard
-  scoreboardmode:
-    description: Set your scoreboard mode.
-    usage: /scoreboardmode <tab|legacy>
+  scb:
+    description: Open the sidebar scoreboard selector.
+    usage: /scb
 permissions:
   donixscoreboard.use:
-    description: Allows using scoreboard controls.
+    description: Allows using the scoreboard selector.
     default: true
