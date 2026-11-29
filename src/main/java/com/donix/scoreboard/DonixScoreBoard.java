@@ -198,11 +198,25 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         }
         sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
 
-        List<String> lines = getConfig().getStringList("legacy.lines");
+        List<String> lines = new ArrayList<>(getConfig().getStringList("legacy.lines"));
+        for (String feature : List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams")) {
+            if (!getConfig().getBoolean("features." + feature + ".enabled", true)) continue;
+            String line = getConfig().getString("features." + feature + ".line", "");
+            if (line != null && !line.isBlank()) lines.add(line);
+        }
+
+        // Remove only entries owned by this objective before redrawing, preventing stale/duplicate lines.
+        for (String entry : new HashSet<>(board.getEntries())) {
+            if (sidebar.getScore(entry).isScoreSet()) {
+                sidebar.getScore(entry).resetScore();
+            }
+        }
+
         int score = lines.size();
         for (String raw : lines) {
             String entry = color(expand(player, raw));
             if (entry.length() > 128) entry = entry.substring(0, 128);
+            if (entry.isBlank()) entry = " ";
             sidebar.getScore(entry).setScore(score--);
         }
         player.setScoreboard(board);
@@ -247,10 +261,21 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private String expand(Player player, String input) {
-        return input.replace("%player%", player.getName())
+        String expanded = input.replace("%player%", player.getName())
             .replace("%world%", player.getWorld().getName())
             .replace("%online%", String.valueOf(Bukkit.getOnlinePlayers().size()))
             .replace("%ping%", String.valueOf(player.getPing()));
+
+        if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
+            try {
+                Class<?> papi = Class.forName("me.clip.placeholderapi.PlaceholderAPI");
+                expanded = (String) papi.getMethod("setPlaceholders", Player.class, String.class)
+                    .invoke(null, player, expanded);
+            } catch (ReflectiveOperationException ex) {
+                getLogger().warning("Could not parse PlaceholderAPI placeholders: " + ex.getMessage());
+            }
+        }
+        return expanded;
     }
 
     private Component mm(String input) {
