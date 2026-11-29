@@ -156,8 +156,23 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         if (!player.hasPermission("donixscoreboard.use") || isBedrock(player)) return;
 
         String key = event.getIdentifier().value();
-        if (key.equals("mode_tab")) setMode(player, Mode.TAB_SIDEBAR);
-        else if (key.equals("mode_legacy")) setMode(player, Mode.LEGACY);
+        if (key.equals("mode_tab")) {
+            setMode(player, Mode.TAB_SIDEBAR);
+            openSelector(player);
+        } else if (key.equals("mode_legacy")) {
+            setMode(player, Mode.LEGACY);
+            openSelector(player);
+        } else if (key.startsWith("feature_")) {
+            String feature = key.substring("feature_".length());
+            if (List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams").contains(feature)
+                && modes.getOrDefault(player.getUniqueId(), Mode.LEGACY) == Mode.LEGACY) {
+                String path = "players." + player.getUniqueId() + ".features." + feature;
+                getConfig().set(path, !isFeatureEnabled(player, feature));
+                saveConfig();
+                render(player);
+                openSelector(player);
+            }
+        }
     }
 
     private void render(Player player) {
@@ -200,7 +215,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
 
         List<String> lines = new ArrayList<>(getConfig().getStringList("legacy.lines"));
         for (String feature : List.of("money", "shards", "kills", "deaths", "playtime", "keyall", "teams")) {
-            if (!getConfig().getBoolean("features." + feature + ".enabled", true)) continue;
+            if (!isFeatureEnabled(player, feature)) continue;
             String line = getConfig().getString("features." + feature + ".line", "");
             if (line != null && !line.isBlank()) lines.add(line);
         }
@@ -258,6 +273,12 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             getLogger().warning("TAB API call failed: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
             return false;
         }
+    }
+
+    private boolean isFeatureEnabled(Player player, String feature) {
+        String playerPath = "players." + player.getUniqueId() + ".features." + feature;
+        return getConfig().getBoolean(playerPath,
+            getConfig().getBoolean("features." + feature + ".enabled", true));
     }
 
     private String expand(Player player, String input) {
