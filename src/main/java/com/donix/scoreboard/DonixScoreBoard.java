@@ -160,9 +160,10 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         String modeName = current == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar";
         String description = "Choose your sidebar scoreboard.\\nCurrent mode: " + modeName;
         if (current == Mode.LEGACY) description += "\\nToggle the Legacy Sidebar lines below.";
+        final String dialogDescription = description;
         Dialog dialog = Dialog.create(builder -> builder.empty()
             .base(DialogBase.builder(Component.text("Scoreboard Settings"))
-                .body(List.of(DialogBody.plainMessage(Component.text(description))))
+                .body(List.of(DialogBody.plainMessage(Component.text(dialogDescription))))
                 .canCloseWithEscape(true)
                 .build())
             .type(DialogType.multiAction(buttons, null, 1))
