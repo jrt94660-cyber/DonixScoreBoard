@@ -25,142 +25,253 @@ import org.bukkit.scheduler.BukkitTask;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
 import io.papermc.paper.connection.PlayerGameConnection;
 
+import java.lang.reflect.Method;
 import java.util.*;
 
 public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private static final MiniMessage MM = MiniMessage.miniMessage();
     private final Map<UUID, Mode> modes = new HashMap<>();
-    private final Map<UUID, Scoreboard> boards = new HashMap<>();
+    private final Map<UUID, Scoreboard> legacyBoards = new HashMap<>();
+    private final Map<UUID, Scoreboard> originalBoards = new HashMap<>();
     private BukkitTask refreshTask;
 
-    private enum Mode { TAB, LEGACY }
+    private enum Mode { TAB_SIDEBAR, LEGACY }
 
-    @Override public void onEnable() {
+    @Override
+    public void onEnable() {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
-        Objects.requireNonNull(getCommand("scoreboard")).setExecutor((sender, command, label, args) -> {
-            if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
-            if (!player.hasPermission("donixscoreboard.use")) { player.sendMessage(message("no-permission")); return true; }
-            if (isBedrock(player)) { player.sendMessage(message("java-only")); return true; }
+
+        Objects.requireNonNull(getCommand("scb")).setExecutor((sender, command, label, args) -> {
+            if (!(sender instanceof Player player)) {
+                sender.sendMessage("Players only.");
+                return true;
+            }
+            if (!player.hasPermission("donixscoreboard.use")) {
+                player.sendMessage(message("no-permission"));
+                return true;
+            }
+            if (isBedrock(player)) {
+                player.sendMessage(message("java-only"));
+                return true;
+            }
             openSelector(player);
             return true;
         });
-        Objects.requireNonNull(getCommand("scoreboardmode")).setExecutor((sender, command, label, args) -> {
-            if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
-            if (!player.hasPermission("donixscoreboard.use")) { player.sendMessage(message("no-permission")); return true; }
-            if (isBedrock(player)) { player.sendMessage(message("java-only")); return true; }
-            if (args.length != 1 || (!args[0].equalsIgnoreCase("tab") && !args[0].equalsIgnoreCase("legacy"))) {
-                player.sendMessage(Component.text("Usage: /scoreboardmode <tab|legacy>")); return true;
-            }
-            setMode(player, args[0].equalsIgnoreCase("tab") ? Mode.TAB : Mode.LEGACY);
-            return true;
-        });
-        long interval = Math.max(1L, getConfig().getLong("refresh-interval", 20L));
-        refreshTask = Bukkit.getScheduler().runTaskTimer(this, () -> Bukkit.getOnlinePlayers().forEach(this::render), 1L, interval);
+
+        refreshTask = Bukkit.getScheduler().runTaskTimer(this,
+            () -> Bukkit.getOnlinePlayers().forEach(this::render), 1L,
+            Math.max(1L, getConfig().getLong("refresh-interval", 20L)));
+
         Bukkit.getOnlinePlayers().forEach(this::loadPlayer);
         getLogger().info("DonixScoreBoard enabled.");
     }
 
-    @Override public void onDisable() {
+    @Override
+    public void onDisable() {
         if (refreshTask != null) refreshTask.cancel();
         for (Player player : Bukkit.getOnlinePlayers()) {
-            player.setScoreboard(Bukkit.getScoreboardManager().getMainScoreboard());
+            Scoreboard original = originalBoards.get(player.getUniqueId());
+            if (original != null) player.setScoreboard(original);
         }
-        boards.clear();
+        legacyBoards.clear();
+        originalBoards.clear();
     }
 
-    @EventHandler public void onJoin(PlayerJoinEvent event) {
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
         Bukkit.getScheduler().runTask(this, () -> loadPlayer(event.getPlayer()));
     }
 
-    @EventHandler public void onQuit(PlayerQuitEvent event) {
-        modes.remove(event.getPlayer().getUniqueId());
-        boards.remove(event.getPlayer().getUniqueId());
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        modes.remove(id);
+        legacyBoards.remove(id);
+        originalBoards.remove(id);
     }
 
     private void loadPlayer(Player player) {
         if (isBedrock(player)) return;
+        originalBoards.putIfAbsent(player.getUniqueId(), player.getScoreboard());
         String stored = getConfig().getString("players." + player.getUniqueId());
         Mode mode;
-        try { mode = stored == null ? Mode.valueOf(getConfig().getString("default-mode", "LEGACY").toUpperCase(Locale.ROOT)) : Mode.valueOf(stored); }
-        catch (IllegalArgumentException ex) { mode = Mode.LEGACY; }
+        try {
+            mode = stored == null
+                ? Mode.valueOf(getConfig().getString("default-mode", "LEGACY").toUpperCase(Locale.ROOT))
+                : Mode.valueOf(stored);
+        } catch (IllegalArgumentException ex) {
+            mode = Mode.LEGACY;
+        }
         modes.put(player.getUniqueId(), mode);
+        if (mode == Mode.TAB_SIDEBAR && !isTabSidebarAvailable()) {
+            getLogger().warning("TAB Sidebar mode is saved for " + player.getName()
+                + " but TAB's scoreboard feature is unavailable. Falling back to Legacy Sidebar.");
+            modes.put(player.getUniqueId(), Mode.LEGACY);
+        }
         render(player);
     }
 
     private void setMode(Player player, Mode mode) {
+        if (mode == Mode.TAB_SIDEBAR && !isTabSidebarAvailable()) {
+            player.sendMessage(message("tab-unavailable"));
+            return;
+        }
+
         modes.put(player.getUniqueId(), mode);
         getConfig().set("players." + player.getUniqueId(), mode.name());
         saveConfig();
         render(player);
-        player.sendMessage(message("switched").replaceText(b -> b.matchLiteral("%mode%").replacement(mode == Mode.TAB ? "Tab Scoreboard" : "Legacy Scoreboard")));
+
+        String display = mode == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar";
+        player.sendMessage(message("switched").replaceText(b -> b.matchLiteral("%mode%").replacement(display)));
     }
 
     private void openSelector(Player player) {
-        Mode current = modes.getOrDefault(player.getUniqueId(), Mode.valueOf(getConfig().getString("default-mode", "LEGACY").toUpperCase(Locale.ROOT)));
+        Mode current = modes.getOrDefault(player.getUniqueId(), Mode.LEGACY);
         Dialog dialog = Dialog.create(builder -> builder.empty()
             .base(DialogBase.builder(Component.text("Scoreboard Settings"))
-                .body(List.of(DialogBody.plainMessage(Component.text("Choose how your scoreboard should appear.\nCurrent mode: " + (current == Mode.TAB ? "Tab Scoreboard" : "Legacy Scoreboard")))))
-                .canCloseWithEscape(true).build())
+                .body(List.of(DialogBody.plainMessage(Component.text(
+                    "Choose your sidebar scoreboard.\nCurrent mode: "
+                        + (current == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar")))))
+                .canCloseWithEscape(true)
+                .build())
             .type(DialogType.multiAction(List.of(
-                ActionButton.builder(Component.text((current == Mode.TAB ? "✓ " : "") + "Tab Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null)).build(),
-                ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null)).build()
+                ActionButton.builder(Component.text((current == Mode.TAB_SIDEBAR ? "✓ " : "") + "TAB Sidebar"))
+                    .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null))
+                    .build(),
+                ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Sidebar"))
+                    .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null))
+                    .build()
             ), null, 1))
         );
         player.showDialog(dialog);
     }
 
-    @EventHandler public void onDialogClick(PlayerCustomClickEvent event) {
+    @EventHandler
+    public void onDialogClick(PlayerCustomClickEvent event) {
         if (!(event.getCommonConnection() instanceof PlayerGameConnection connection)) return;
         Player player = connection.getPlayer();
         if (!player.hasPermission("donixscoreboard.use") || isBedrock(player)) return;
+
         String key = event.getIdentifier().value();
-        if (key.equals("mode_tab")) setMode(player, Mode.TAB);
+        if (key.equals("mode_tab")) setMode(player, Mode.TAB_SIDEBAR);
         else if (key.equals("mode_legacy")) setMode(player, Mode.LEGACY);
     }
 
     private void render(Player player) {
         if (!player.isOnline() || isBedrock(player)) return;
-        Mode mode = modes.getOrDefault(player.getUniqueId(), Mode.LEGACY);
-        Scoreboard board = boards.computeIfAbsent(player.getUniqueId(), ignored -> Bukkit.getScoreboardManager().getNewScoreboard());
-        Objective tab = board.getObjective("dx_tab");
-        Objective sidebar = board.getObjective("dx_side");
-        if (tab == null) tab = board.registerNewObjective("dx_tab", Criteria.DUMMY, Component.text(" "));
-        if (sidebar == null) sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(getConfig().getString("legacy.title", "Scoreboard")));
-        tab.setDisplaySlot(mode == Mode.TAB ? DisplaySlot.PLAYER_LIST : null);
-        sidebar.setDisplaySlot(mode == Mode.LEGACY ? DisplaySlot.SIDEBAR : null);
 
-        if (mode == Mode.TAB) {
-            for (Player online : Bukkit.getOnlinePlayers()) {
-                tab.getScore(online.getName()).setScore(Math.max(0, getConfig().getInt("tab.score", 0)));
+        UUID id = player.getUniqueId();
+        Mode mode = modes.getOrDefault(id, Mode.LEGACY);
+        Scoreboard original = originalBoards.computeIfAbsent(id,
+            ignored -> player.getScoreboard());
+
+        if (mode == Mode.TAB_SIDEBAR) {
+            player.setScoreboard(original);
+            if (!setTabSidebarVisible(player, true)) {
+                getLogger().warning("Could not enable TAB Sidebar for " + player.getName()
+                    + "; reverting to Legacy Sidebar.");
+                modes.put(id, Mode.LEGACY);
+                getConfig().set("players." + id, Mode.LEGACY.name());
+                saveConfig();
+                renderLegacy(player);
             }
+            return;
+        }
+
+        setTabSidebarVisible(player, false);
+        renderLegacy(player);
+    }
+
+    private void renderLegacy(Player player) {
+        Scoreboard board = legacyBoards.computeIfAbsent(player.getUniqueId(),
+            ignored -> Bukkit.getScoreboardManager().getNewScoreboard());
+
+        Objective sidebar = board.getObjective("dx_side");
+        if (sidebar == null) {
+            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY,
+                mm(getConfig().getString("legacy.title", "Scoreboard")));
         } else {
-            List<String> lines = getConfig().getStringList("legacy.lines");
-            int score = lines.size();
-            for (String raw : lines) {
-                String entry = color(expand(player, raw));
-                if (entry.length() > 128) entry = entry.substring(0, 128);
-                sidebar.getScore(entry).setScore(score--);
-            }
+            sidebar.displayName(mm(getConfig().getString("legacy.title", "Scoreboard")));
+        }
+        sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
+
+        List<String> lines = getConfig().getStringList("legacy.lines");
+        int score = lines.size();
+        for (String raw : lines) {
+            String entry = color(expand(player, raw));
+            if (entry.length() > 128) entry = entry.substring(0, 128);
+            sidebar.getScore(entry).setScore(score--);
         }
         player.setScoreboard(board);
     }
 
-    private String expand(Player player, String input) {
-        return input.replace("%player%", player.getName()).replace("%world%", player.getWorld().getName())
-            .replace("%online%", String.valueOf(Bukkit.getOnlinePlayers().size())).replace("%ping%", String.valueOf(player.getPing()));
+    /*
+     * Uses TAB's public API reflectively so TAB remains an optional dependency.
+     * TAB's ScoreboardManager controls the visibility of its configured sidebar.
+     */
+    private boolean isTabSidebarAvailable() {
+        if (!Bukkit.getPluginManager().isPluginEnabled("TAB")) return false;
+        try {
+            Object api = Class.forName("me.neznamy.tab.api.TabAPI")
+                .getMethod("getInstance").invoke(null);
+            Object manager = api.getClass().getMethod("getScoreboardManager").invoke(api);
+            return manager != null;
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            return false;
+        }
     }
 
-    private Component mm(String input) { return MM.deserialize(input == null ? "" : input); }
-    private String color(String input) { return LegacyComponentSerializer.legacySection().serialize(MM.deserialize(input)); }
-    private Component message(String path) { return mm(getConfig().getString("messages.prefix", "") + getConfig().getString("messages." + path, "")); }
+    private boolean setTabSidebarVisible(Player player, boolean visible) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("TAB")) return false;
+        try {
+            Class<?> apiClass = Class.forName("me.neznamy.tab.api.TabAPI");
+            Object api = apiClass.getMethod("getInstance").invoke(null);
+            Object tabPlayer = apiClass.getMethod("getPlayer", UUID.class).invoke(api, player.getUniqueId());
+            Object manager = apiClass.getMethod("getScoreboardManager").invoke(api);
+            if (tabPlayer == null || manager == null) return false;
+
+            for (Method method : manager.getClass().getMethods()) {
+                if (method.getName().equals("setScoreboardVisible") && method.getParameterCount() == 3) {
+                    method.invoke(manager, tabPlayer, visible, false);
+                    return true;
+                }
+            }
+            return false;
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            getLogger().warning("TAB API call failed: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
+            return false;
+        }
+    }
+
+    private String expand(Player player, String input) {
+        return input.replace("%player%", player.getName())
+            .replace("%world%", player.getWorld().getName())
+            .replace("%online%", String.valueOf(Bukkit.getOnlinePlayers().size()))
+            .replace("%ping%", String.valueOf(player.getPing()));
+    }
+
+    private Component mm(String input) {
+        return MM.deserialize(input == null ? "" : input);
+    }
+
+    private String color(String input) {
+        return LegacyComponentSerializer.legacySection().serialize(MM.deserialize(input));
+    }
+
+    private Component message(String path) {
+        return mm(getConfig().getString("messages.prefix", "")
+            + getConfig().getString("messages." + path, ""));
+    }
 
     private boolean isBedrock(Player player) {
         if (!getConfig().getBoolean("java-only", true)) return false;
         try {
             Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi");
             Object instance = api.getMethod("getInstance").invoke(null);
-            return (boolean) api.getMethod("isFloodgatePlayer", UUID.class).invoke(instance, player.getUniqueId());
+            return (boolean) api.getMethod("isFloodgatePlayer", UUID.class)
+                .invoke(instance, player.getUniqueId());
         } catch (ReflectiveOperationException ignored) {
             return false;
         }
