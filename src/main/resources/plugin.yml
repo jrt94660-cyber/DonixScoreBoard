@@ -2,6 +2,7 @@ name: DonixScoreBoard
 version: 1.0.0
 main: com.donix.scoreboard.DonixScoreBoard
 api-version: '1.21'
+softdepend: [floodgate]
 authors: [jrt94660-cyber]
 description: Switch between a player-list scoreboard and a classic sidebar using native Java dialogs.
 commands:
