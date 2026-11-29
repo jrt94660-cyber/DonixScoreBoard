@@ -31,11 +31,26 @@ Each feature has its own `enabled` setting and configurable `line`. PlaceholderA
 
 These feature toggles apply to **Legacy Sidebar**. The TAB Sidebar content is configured in TAB's own scoreboard configuration.
 
-## Custom colors and formatting
+## Custom colors, gradients, and shadows
 
-Legacy Sidebar titles and lines use [MiniMessage](https://docs.advntr.dev/minimessage/format.html), so you can set exact 6-digit hex colors instead of being limited to Minecraft's named colors.
+Legacy Sidebar titles and lines use [MiniMessage](https://docs.advntr.dev/minimessage/format.html). You can use exact hex colors, gradients, text decorations, and shadow colors.
 
-Examples:
+The default `legacy.text-prefix` applies a black shadow to the title and every line:
+
+```yaml
+legacy:
+  text-prefix: "<shadow:#000000:1>"
+```
+
+Change the shadow color and opacity, or disable the default shadow with an empty string:
+
+```yaml
+legacy:
+  text-prefix: "<shadow:#000000:0.65>"
+  # text-prefix: ""
+```
+
+You can still add individual styles to each title or line:
 
 ```yaml
 legacy:
@@ -47,7 +62,7 @@ legacy:
     - "<gradient:#FF0000:#00FF00>Gradient text</gradient>"
 ```
 
-Useful formats include `<#RRGGBB>` for a custom hex color, `<gradient:#RRGGBB:#RRGGBB>text</gradient>` for gradients, and tags such as `<bold>`, `<italic>`, and `<underlined>`. Apply these tags to the `title`, `lines`, and each feature's `line` value. Replace the hex values with any colors you want.
+Use `<#RRGGBB>` for custom hex colors, `<gradient:#RRGGBB:#RRGGBB>text</gradient>` for gradients, and `<shadow:#RRGGBB:0.0-1.0>` for a shadow color and opacity. These tags work in the title, static lines, and feature lines. The sidebar renders lines as Adventure components so shadow formatting is preserved.
 
 ## Dependencies and compatibility
 
@@ -59,6 +74,6 @@ Useful formats include `<#RRGGBB>` for a custom hex color, `<gradient:#RRGGBB:#R
 
 ## Configuration
 
-Edit `plugins/DonixScoreBoard/config.yml`. The selected mode is saved per UUID and persists across reconnects and restarts. Legacy sidebar title, static lines, and feature lines are configurable.
+Edit `plugins/DonixScoreBoard/config.yml`. The selected mode is saved per UUID and persists across reconnects and restarts. Legacy sidebar title, static lines, feature lines, colors, and text shadow are configurable.
 
 Build with `mvn clean package`. The JAR is generated in `target/`.
