@@ -1,0 +1,18 @@
+name: DonixScoreBoard
+version: 1.0.0
+main: com.donix.scoreboard.DonixScoreBoard
+api-version: '1.21.8'
+authors: [jrt94660-cyber]
+description: Switch between a player-list scoreboard and a classic sidebar using native Java dialogs.
+commands:
+  scoreboard:
+    description: Open the scoreboard mode selector.
+    aliases: [sb, boards]
+    usage: /scoreboard
+  scoreboardmode:
+    description: Set your scoreboard mode.
+    usage: /scoreboardmode <tab|legacy>
+permissions:
+  donixscoreboard.use:
+    description: Allows using scoreboard controls.
+    default: true
