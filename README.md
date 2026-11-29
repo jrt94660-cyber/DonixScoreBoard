@@ -31,6 +31,24 @@ Each feature has its own `enabled` setting and configurable `line`. PlaceholderA
 
 These feature toggles apply to **Legacy Sidebar**. The TAB Sidebar content is configured in TAB's own scoreboard configuration.
 
+## Custom colors and formatting
+
+Legacy Sidebar titles and lines use [MiniMessage](https://docs.advntr.dev/minimessage/format.html), so you can set exact 6-digit hex colors instead of being limited to Minecraft's named colors.
+
+Examples:
+
+```yaml
+legacy:
+  title: "<gradient:#FF00AA:#00D4FF><bold>MY SERVER</bold></gradient>"
+  lines:
+    - "<#FF3333>Red text"
+    - "<#12ABEF>Custom blue text"
+    - "<white>Balance: <#55FF55>%vault_eco_balance_formatted%"
+    - "<gradient:#FF0000:#00FF00>Gradient text</gradient>"
+```
+
+Useful formats include `<#RRGGBB>` for a custom hex color, `<gradient:#RRGGBB:#RRGGBB>text</gradient>` for gradients, and tags such as `<bold>`, `<italic>`, and `<underlined>`. Apply these tags to the `title`, `lines`, and each feature's `line` value. Replace the hex values with any colors you want.
+
 ## Dependencies and compatibility
 
 - Paper 1.21.8+ (native Dialog API required).
