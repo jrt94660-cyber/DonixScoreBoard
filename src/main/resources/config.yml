@@ -1,17 +1,12 @@
-# Default mode for players who have not selected a mode yet.
+# Default sidebar mode for players who have not selected a mode yet.
+# Options: TAB_SIDEBAR, LEGACY
 default-mode: LEGACY
 
-# Refresh interval in ticks (20 ticks = 1 second).
+# Refresh interval for the custom Legacy Sidebar (20 ticks = 1 second).
 refresh-interval: 20
 
-# Players using Floodgate/Geyser can be excluded from all DonixScoreBoard UI.
-# Native dialogs and this plugin's mode selector are Java-only.
+# Players using Floodgate/Geyser are excluded from this Java-only selector.
 java-only: true
-
-tab:
-  title: "<aqua><bold>SERVER</bold></aqua>"
-  # Tab mode uses the vanilla player-list score column, not the sidebar.
-  score: 0
 
 legacy:
   title: "<gradient:#38BDFB:#8AE4FE><bold>YOUR SERVER</bold></gradient>"
@@ -26,6 +21,7 @@ legacy:
 
 messages:
   prefix: "<dark_gray>[<aqua>DonixScoreBoard</aqua>]</dark_gray> "
-  switched: "<green>Scoreboard mode changed to <white>%mode%</white>.</green>"
+  switched: "<green>Sidebar changed to <white>%mode%</white>.</green>"
   java-only: "<red>This feature is currently available to Java Edition players only.</red>"
+  tab-unavailable: "<red>TAB Sidebar is unavailable. Make sure the TAB plugin and its scoreboard feature are enabled.</red>"
   no-permission: "<red>You do not have permission.</red>"
