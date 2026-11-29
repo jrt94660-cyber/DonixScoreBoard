@@ -11,7 +11,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
-import org.bukkit.OfflinePlayer;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -103,9 +102,9 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 .body(List.of(DialogBody.plainMessage(Component.text("Choose how your scoreboard should appear.\nCurrent mode: " + (current == Mode.TAB ? "Tab Scoreboard" : "Legacy Scoreboard")))))
                 .canCloseWithEscape(true).build())
             .type(DialogType.multiAction(List.of(
-                ActionButton.builder(Component.text((current == Mode.TAB ? "✓ " : "") + "Tab Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null, 1)).build(),
+                ActionButton.builder(Component.text((current == Mode.TAB ? "✓ " : "") + "Tab Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null)).build(),
                 ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Scoreboard")).action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null)).build()
-            ), null))
+            ), null, 1))
         );
         player.showDialog(dialog);
     }
