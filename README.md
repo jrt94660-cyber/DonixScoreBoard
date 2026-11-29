@@ -1,6 +1,6 @@
 # DonixScoreBoard
 
-A Paper plugin that gives Java Edition players a native-dialog selector between two **sidebar** scoreboard providers.
+A Java Edition-only Paper plugin that gives Java players a native-dialog selector between two **sidebar** scoreboard providers. Bedrock players are excluded and are left on their normal server scoreboard.
 
 ## Modes
 
@@ -69,7 +69,7 @@ Use `<#RRGGBB>` for custom hex colors, `<gradient:#RRGGBB:#RRGGBB>text</gradient
 - Paper 1.21.8+ (native Dialog API required).
 - Java 21+.
 - TAB plugin required to use **TAB Sidebar** mode. TAB's scoreboard feature must be enabled in its own `config.yml`.
-- Floodgate is optional and used to exclude Bedrock players from this Java-only selector.
+- Floodgate is required for reliable Bedrock detection when using Geyser. Players identified by Floodgate are ignored completely: the plugin does not open dialogs, change their sidebar mode, or assign them a custom scoreboard. Without Floodgate, Geyser Bedrock players cannot be reliably distinguished from Java players.
 - PlaceholderAPI is optional for external placeholders in Legacy Sidebar.
 
 ## Configuration
