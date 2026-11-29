@@ -44,6 +44,11 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         saveDefaultConfig();
         getServer().getPluginManager().registerEvents(this, this);
 
+        if (getServer().getPluginManager().isPluginEnabled("Geyser-Spigot")
+            && !getServer().getPluginManager().isPluginEnabled("floodgate")) {
+            getLogger().warning("Geyser is installed without Floodgate. Bedrock players cannot be reliably identified; install Floodgate to keep them excluded.");
+        }
+
         if (getCommand("scb") == null) {
             getLogger().severe("Command 'scb' is missing from plugin.yml. Disabling DonixScoreBoard.");
             getServer().getPluginManager().disablePlugin(this);
@@ -58,10 +63,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 player.sendMessage(message("no-permission"));
                 return true;
             }
-            if (isBedrock(player)) {
-                player.sendMessage(message("java-only"));
-                return true;
-            }
+            // Bedrock players are intentionally ignored by this Java-only plugin.
+            if (isBedrock(player)) return true;
             openSelector(player);
             return true;
         });
@@ -335,7 +338,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private boolean isBedrock(Player player) {
-        if (!getConfig().getBoolean("java-only", true)) return false;
         try {
             Class<?> api = Class.forName("org.geysermc.floodgate.api.FloodgateApi");
             Object instance = api.getMethod("getInstance").invoke(null);
