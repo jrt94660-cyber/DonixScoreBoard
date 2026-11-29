@@ -22,7 +22,8 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
-import org.bukkit.event.player.PlayerCustomClickEvent;
+import io.papermc.paper.event.player.PlayerCustomClickEvent;
+import io.papermc.paper.connection.PlayerGameConnection;
 
 import java.util.*;
 
@@ -110,7 +111,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     @EventHandler public void onDialogClick(PlayerCustomClickEvent event) {
-        Player player = event.getPlayer();
+        if (!(event.getCommonConnection() instanceof PlayerGameConnection connection)) return;
+        Player player = connection.getPlayer();
         if (!player.hasPermission("donixscoreboard.use") || isBedrock(player)) return;
         String key = event.getIdentifier().value();
         if (key.equals("mode_tab")) setMode(player, Mode.TAB);
