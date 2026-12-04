@@ -18,6 +18,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
+import io.papermc.paper.scoreboard.numbers.NumberFormat;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.bukkit.scoreboard.Criteria;
@@ -290,6 +291,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             sidebar.displayName(mm(expand(player, translateFormatting(title))));
         }
         sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
+        // Hide the default red score values shown at the right of each sidebar line.
+        sidebar.numberFormat(NumberFormat.blank());
 
         List<String> lines = new ArrayList<>(scoreboardConfig.getStringList("scoreboard.scoreboards.scoreboard-java.lines"));
         if (lines.isEmpty()) {
