@@ -1,5 +1,5 @@
 name: DonixScoreBoard
-version: 1.0.3
+version: 1.0.4
 main: com.donix.scoreboard.DonixScoreBoard
 api-version: '1.21'
 softdepend: [LuckPerms, TAB, floodgate, PlaceholderAPI]
