@@ -62,8 +62,26 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             return;
         }
         getCommand("scb").setExecutor((sender, command, label, args) -> {
+            if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
+                if (!sender.hasPermission("donixscoreboard.reload")) {
+                    sender.sendMessage(Component.text("You do not have permission to reload DonixScoreBoard."));
+                    return true;
+                }
+                reloadConfig();
+                loadScoreboardConfig();
+                if (refreshTask != null) refreshTask.cancel();
+                refreshTask = Bukkit.getScheduler().runTaskTimer(this,
+                    () -> Bukkit.getOnlinePlayers().forEach(this::render), 1L,
+                    Math.max(1L, getConfig().getLong("refresh-interval", 20L)));
+                Bukkit.getOnlinePlayers().forEach(player -> {
+                    if (!isBedrock(player)) render(player);
+                });
+                sender.sendMessage(Component.text("DonixScoreBoard configuration reloaded."));
+                getLogger().info(sender.getName() + " reloaded the configuration.");
+                return true;
+            }
             if (!(sender instanceof Player player)) {
-                sender.sendMessage("Players only.");
+                sender.sendMessage("Players only. Use /scb reload from console.");
                 return true;
             }
             if (!player.hasPermission("donixscoreboard.use")) {
@@ -418,7 +436,19 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
 
     private String translateFormatting(String input) {
         if (input == null) return "";
-        String converted = input.replaceAll("(?i)&#([0-9a-f]{6})", "<#$1>");
+        // LuckPerms prefixes may use section-sign formatting or the legacy
+        // expanded hex form (§x§R§R§G§G§B§B / &x&...). Normalize both.
+        String converted = input.replace('§', '&');
+        java.util.regex.Matcher legacyHex = java.util.regex.Pattern
+            .compile("(?i)&x(?:&([0-9a-f])){6}").matcher(converted);
+        StringBuffer hexOutput = new StringBuffer();
+        while (legacyHex.find()) {
+            String token = legacyHex.group();
+            String hex = token.replaceAll("(?i)&x|&", "");
+            legacyHex.appendReplacement(hexOutput, java.util.regex.Matcher.quoteReplacement("<#" + hex + ">"));
+        }
+        legacyHex.appendTail(hexOutput);
+        converted = hexOutput.toString().replaceAll("(?i)&#([0-9a-f]{6})", "<#$1>");
         String[][] codes = {
             {"&0", "<black>"}, {"&1", "<dark_blue>"}, {"&2", "<dark_green>"},
             {"&3", "<dark_aqua>"}, {"&4", "<dark_red>"}, {"&5", "<dark_purple>"},
