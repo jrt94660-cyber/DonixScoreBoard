@@ -9,6 +9,9 @@ commands:
   scb:
     description: Open the sidebar scoreboard selector.
     usage: /scb
+  sb:
+    description: Toggle your sidebar scoreboard visibility.
+    usage: /sb
 permissions:
   donixscoreboard.use:
     description: Allows using the scoreboard selector.
