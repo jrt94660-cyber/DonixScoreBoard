@@ -1,0 +1,27 @@
+# Editable sidebar layout. Changes are read when the plugin starts.
+scoreboard:
+  enabled: true
+  toggle-command: /sb
+  remember-toggle-choice: true
+  hidden-by-default: false
+  delay-on-join-milliseconds: 0
+  scoreboards:
+    scoreboard-java:
+      # DonixScoreBoard is Java-only; Bedrock players are excluded through Floodgate.
+      display-condition: "%bedrock%=false"
+      title: "<shadow:#000000:1> &#00B2FF%player_name% &8(&7%ping%&8)"
+      lines:
+        - ""
+        - "<shadow:#000000:1> &#FCD05C👑 &f%luckperms_prefix%"
+        - "<shadow:#000000:1> &#aaff00&l$ &f%vault_eco_balance_formatted%"
+        - "<shadow:#000000:1> &#A303F9★ &f%glazeshards_shards%"
+        - "<shadow:#000000:1> &#FF0000🗡 &fKills: &#FF0000%statistic_player_kills%"
+        - "<shadow:#000000:1> &#ff9832☠ &f%statistic_deaths%"
+        - "<shadow:#000000:1> &#00B2FF⌛ &f%keyall_keyall%"
+        - "<shadow:#000000:1> &#00B2FF⚐ &f%team_team%"
+        - "<shadow:#000000:1> &#EAFF1D⌚ &f%statistic_time_played:days%d %statistic_time_played:hours%h %statistic_time_played:minutes%m"
+        - ""
+        - "<shadow:#000000:1> &#B0B0B0ᴊᴏɪɴ ᴅɪѕᴄᴏʀᴅ /discord"
+
+# Player visibility preferences are stored below automatically when remember-toggle-choice is true.
+# Do not edit player-visibility manually unless you want to reset a player's /sb choice.
