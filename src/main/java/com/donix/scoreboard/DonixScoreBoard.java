@@ -304,6 +304,13 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             if (team.getName().startsWith("dxl")) team.unregister();
         }
 
+        // Apply the per-player feature switches to the configured scoreboard.yml layout.
+        // Static/custom lines remain visible; recognized feature lines are omitted when OFF.
+        lines.removeIf(raw -> {
+            String feature = detectFeature(raw);
+            return feature != null && !isFeatureEnabled(player, feature);
+        });
+
         int score = lines.size();
         for (int i = 0; i < lines.size(); i++) {
             String raw = lines.get(i);
@@ -367,6 +374,30 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             getLogger().warning("TAB API call failed: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
             return false;
         }
+    }
+
+    /**
+     * Identifies feature rows in the user-editable scoreboard.yml layout.
+     * Detection uses common placeholder names and visible labels so existing
+     * configurations do not need special marker syntax.
+     */
+    private String detectFeature(String line) {
+        if (line == null || line.isBlank()) return null;
+        String value = line.toLowerCase(Locale.ROOT);
+        if (value.contains("%vault_eco_") || value.contains("%economy_")
+                || value.contains("%vault_balance%") || value.contains("money:")
+                || value.contains("balance:")) return "money";
+        if (value.contains("%glazeshards_") || value.contains("%coinsengine_balance_clean_shards%")
+                || value.contains("%shards%") || value.contains("shards:")) return "shards";
+        if (value.contains("%statistic_player_kills%") || value.contains("%player_kills%")
+                || value.contains("kills:")) return "kills";
+        if (value.contains("%statistic_deaths%") || value.contains("%player_deaths%")
+                || value.contains("deaths:")) return "deaths";
+        if (value.contains("%statistic_time_played") || value.contains("%playtime%")
+                || value.contains("playtime:")) return "playtime";
+        if (value.contains("%keyall_") || value.contains("%keyall%") || value.contains("keyall:")) return "keyall";
+        if (value.contains("%team_") || value.contains("%team%") || value.contains("team:")) return "teams";
+        return null;
     }
 
     private boolean isFeatureEnabled(Player player, String feature) {
