@@ -267,7 +267,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         String title = scoreboardConfig.getString("scoreboard.scoreboards.scoreboard-java.title", "<aqua>Scoreboard");
         Objective sidebar = board.getObjective("dx_side");
         if (sidebar == null) {
-            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(expand(player, translateFormatting(title))));
+            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(translateFormatting(expand(player, title))));
         } else {
             sidebar.displayName(mm(expand(player, translateFormatting(title))));
         }
@@ -293,7 +293,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             String entry = uniqueEntry(i);
             Team lineTeam = board.registerNewTeam(teamName);
             lineTeam.addEntry(entry);
-            lineTeam.prefix(mm(expand(player, translateFormatting(raw))));
+            lineTeam.prefix(mm(translateFormatting(expand(player, raw))));
             sidebar.getScore(entry).setScore(score--);
         }
         player.setScoreboard(board);
@@ -370,7 +370,50 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 getLogger().warning("Could not parse PlaceholderAPI placeholders: " + ex.getMessage());
             }
         }
+        // Resolve LuckPerms placeholders directly so the LuckPerms PlaceholderAPI
+        // expansion is not required for rank prefixes and primary groups.
+        expanded = expandLuckPerms(player, expanded);
         return expanded;
+    }
+
+    private String expandLuckPerms(Player player, String input) {
+        if (!Bukkit.getPluginManager().isPluginEnabled("LuckPerms") || input == null) return input;
+        try {
+            Class<?> provider = Class.forName("net.luckperms.api.LuckPermsProvider");
+            Object luckPerms = provider.getMethod("get").invoke(null);
+            Object userManager = luckPerms.getClass().getMethod("getUserManager").invoke(luckPerms);
+            Object user = userManager.getClass().getMethod("getUser", UUID.class)
+                .invoke(userManager, player.getUniqueId());
+            if (user == null) return input;
+
+            Object cachedData = user.getClass().getMethod("getCachedData").invoke(user);
+            Object metaData = cachedData.getClass().getMethod("getMetaData").invoke(cachedData);
+            Object prefixValue = metaData.getClass().getMethod("getPrefix").invoke(metaData);
+            Object primaryGroupValue = metaData.getClass().getMethod("getPrimaryGroup").invoke(metaData);
+            String prefix = prefixValue == null ? "" : prefixValue.toString();
+            String primaryGroup = primaryGroupValue == null ? "" : primaryGroupValue.toString();
+
+            String result = input
+                .replace("%luckperms_prefix%", prefix)
+                .replace("%luckperms_primary_group_name%", primaryGroup)
+                .replace("%luckperms_primary_group%", primaryGroup)
+                .replace("%luckperms_group_name%", primaryGroup);
+
+            java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("%luckperms_meta_([a-zA-Z0-9_.-]+)%").matcher(result);
+            StringBuffer output = new StringBuffer();
+            while (matcher.find()) {
+                Object value = metaData.getClass().getMethod("getMetaValue", String.class)
+                    .invoke(metaData, matcher.group(1));
+                matcher.appendReplacement(output, java.util.regex.Matcher.quoteReplacement(
+                    value == null ? "" : value.toString()));
+            }
+            matcher.appendTail(output);
+            return output.toString();
+        } catch (ReflectiveOperationException | LinkageError ex) {
+            getLogger().fine("LuckPerms metadata lookup unavailable: " + ex.getClass().getSimpleName());
+            return input;
+        }
     }
 
     private String translateFormatting(String input) {
