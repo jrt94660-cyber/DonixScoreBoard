@@ -270,23 +270,20 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         Scoreboard board = legacyBoards.computeIfAbsent(player.getUniqueId(),
             ignored -> Bukkit.getScoreboardManager().getNewScoreboard());
 
-        String textPrefix = getConfig().getString("legacy.text-prefix", "");
-        String title = textPrefix + getConfig().getString("legacy.title", "Scoreboard");
+        String title = scoreboardConfig.getString("scoreboard.scoreboards.scoreboard-java.title", "<aqua>Scoreboard");
         Objective sidebar = board.getObjective("dx_side");
         if (sidebar == null) {
-            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(title));
+            sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(expand(player, translateFormatting(title))));
         } else {
-            sidebar.displayName(mm(title));
+            sidebar.displayName(mm(expand(player, translateFormatting(title))));
         }
         sidebar.setDisplaySlot(DisplaySlot.SIDEBAR);
 
-        List<String> lines = new ArrayList<>(getConfig().getStringList("legacy.lines"));
-        for (String feature : FEATURES) {
-            if (!isFeatureEnabled(player, feature)) continue;
-            String line = getConfig().getString("features." + feature + ".line", "");
-            if (line != null && !line.isBlank()) lines.add(line);
+        List<String> lines = new ArrayList<>(scoreboardConfig.getStringList("scoreboard.scoreboards.scoreboard-java.lines"));
+        if (lines.isEmpty()) {
+            getLogger().warning("scoreboard.yml has no lines under scoreboard.scoreboards.scoreboard-java.lines; using config.yml legacy.lines as fallback.");
+            lines = new ArrayList<>(getConfig().getStringList("legacy.lines"));
         }
-
         // Clear the previous objective entries and only the line teams owned by this plugin.
         for (String entry : new HashSet<>(board.getEntries())) {
             if (sidebar.getScore(entry).isScoreSet()) sidebar.getScore(entry).resetScore();
@@ -302,7 +299,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             String entry = uniqueEntry(i);
             Team lineTeam = board.registerNewTeam(teamName);
             lineTeam.addEntry(entry);
-            lineTeam.prefix(mm(textPrefix + expand(player, raw)));
+            lineTeam.prefix(mm(expand(player, translateFormatting(raw))));
             sidebar.getScore(entry).setScore(score--);
         }
         player.setScoreboard(board);
@@ -380,6 +377,23 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             }
         }
         return expanded;
+    }
+
+    private String translateFormatting(String input) {
+        if (input == null) return "";
+        String converted = input.replaceAll("(?i)&#([0-9a-f]{6})", "<#$1>");
+        String[][] codes = {
+            {"&0", "<black>"}, {"&1", "<dark_blue>"}, {"&2", "<dark_green>"},
+            {"&3", "<dark_aqua>"}, {"&4", "<dark_red>"}, {"&5", "<dark_purple>"},
+            {"&6", "<gold>"}, {"&7", "<gray>"}, {"&8", "<dark_gray>"},
+            {"&9", "<blue>"}, {"&a", "<green>"}, {"&b", "<aqua>"},
+            {"&c", "<red>"}, {"&d", "<light_purple>"}, {"&e", "<yellow>"},
+            {"&f", "<white>"}, {"&k", "<obfuscated>"}, {"&l", "<bold>"},
+            {"&m", "<strikethrough>"}, {"&n", "<underlined>"}, {"&o", "<italic>"},
+            {"&r", "<reset>"}
+        };
+        for (String[] code : codes) converted = converted.replaceAll("(?i)" + java.util.regex.Pattern.quote(code[0]), code[1]);
+        return converted;
     }
 
     private Component mm(String input) {
