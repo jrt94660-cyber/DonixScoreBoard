@@ -434,6 +434,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         }
     }
 
+    // Converts LuckPerms legacy and hex prefix formats into MiniMessage components.
     private String translateFormatting(String input) {
         if (input == null) return "";
         // LuckPerms prefixes may use section-sign formatting or the legacy
