@@ -1,8 +1,8 @@
 name: DonixScoreBoard
-version: 1.0.1
+version: 1.0.2
 main: com.donix.scoreboard.DonixScoreBoard
 api-version: '1.21'
-softdepend: [TAB, floodgate, PlaceholderAPI]
+softdepend: [LuckPerms, TAB, floodgate, PlaceholderAPI]
 authors: [jrt94660-cyber]
 description: Java-only selector between TAB's sidebar and a custom legacy sidebar.
 commands:
