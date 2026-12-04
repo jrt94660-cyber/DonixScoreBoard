@@ -91,7 +91,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onJoin(PlayerJoinEvent event) {
-        Bukkit.getScheduler().runTask(this, () -> loadPlayer(event.getPlayer()));
+        long delayTicks = Math.max(0L, scoreboardConfig.getLong("scoreboard.delay-on-join-milliseconds", 0L)) / 50L;
+        Bukkit.getScheduler().runTaskLater(this, () -> loadPlayer(event.getPlayer()), delayTicks);
     }
 
     @EventHandler
@@ -201,6 +202,12 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private void render(Player player) {
         if (!player.isOnline() || isBedrock(player)) return;
         UUID id = player.getUniqueId();
+        if (!scoreboardConfig.getBoolean("scoreboard.enabled", true) || hiddenPlayers.contains(id)) {
+            Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
+            player.setScoreboard(original);
+            setTabSidebarVisible(player, false);
+            return;
+        }
         Mode mode = modes.getOrDefault(id, Mode.LEGACY);
         Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
 
