@@ -22,6 +22,9 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.file.YamlConfiguration;
+import java.io.File;
 import org.bukkit.scheduler.BukkitTask;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
 import io.papermc.paper.connection.PlayerGameConnection;
@@ -36,12 +39,16 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private final Map<UUID, Scoreboard> legacyBoards = new HashMap<>();
     private final Map<UUID, Scoreboard> originalBoards = new HashMap<>();
     private BukkitTask refreshTask;
+    private FileConfiguration scoreboardConfig;
+    private File scoreboardFile;
+    private final Set<UUID> hiddenPlayers = new HashSet<>();
 
     private enum Mode { TAB_SIDEBAR, LEGACY }
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        loadScoreboardConfig();
         getServer().getPluginManager().registerEvents(this, this);
 
         if (getServer().getPluginManager().isPluginEnabled("Geyser-Spigot")
@@ -66,6 +73,18 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             // Bedrock players are intentionally ignored by this Java-only plugin.
             if (isBedrock(player)) return true;
             openSelector(player);
+            return true;
+        });
+
+        if (getCommand("sb") == null) {
+            getLogger().severe("Command 'sb' is missing from plugin.yml. Disabling DonixScoreBoard.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        getCommand("sb").setExecutor((sender, command, label, args) -> {
+            if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
+            if (!player.hasPermission("donixscoreboard.use")) { player.sendMessage(message("no-permission")); return true; }
+            if (!isBedrock(player)) toggleVisibility(player);
             return true;
         });
 
@@ -99,6 +118,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         modes.remove(id);
+        hiddenPlayers.remove(id);
         legacyBoards.remove(id);
         originalBoards.remove(id);
     }
@@ -128,7 +148,22 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                 + " but TAB's scoreboard feature is unavailable. Falling back to Legacy Sidebar.");
             modes.put(player.getUniqueId(), Mode.LEGACY);
         }
+        boolean hidden = scoreboardConfig.getBoolean("scoreboard.hidden-by-default", false);
+        String visibilityPath = "scoreboard.player-visibility." + player.getUniqueId();
+        if (scoreboardConfig.getBoolean("scoreboard.remember-toggle-choice", true) && scoreboardConfig.contains(visibilityPath)) hidden = !scoreboardConfig.getBoolean(visibilityPath);
+        if (hidden) hiddenPlayers.add(player.getUniqueId()); else hiddenPlayers.remove(player.getUniqueId());
         render(player);
+    }
+
+    private void toggleVisibility(Player player) {
+        UUID id = player.getUniqueId();
+        if (hiddenPlayers.contains(id)) hiddenPlayers.remove(id); else hiddenPlayers.add(id);
+        if (scoreboardConfig.getBoolean("scoreboard.remember-toggle-choice", true)) {
+            scoreboardConfig.set("scoreboard.player-visibility." + id, !hiddenPlayers.contains(id));
+            saveScoreboardConfig();
+        }
+        render(player);
+        player.sendMessage(mm(hiddenPlayers.contains(id) ? "<gray>Scoreboard hidden." : "<green>Scoreboard shown."));
     }
 
     private void setMode(Player player, Mode mode) {
@@ -280,6 +315,17 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         if (first >= 16) first = first % 16;
         return ChatColor.COLOR_CHAR + String.valueOf(colors[first].getChar())
             + ChatColor.COLOR_CHAR + colors[second].getChar();
+    }
+
+    private void loadScoreboardConfig() {
+        scoreboardFile = new File(getDataFolder(), "scoreboard.yml");
+        if (!scoreboardFile.exists()) saveResource("scoreboard.yml", false);
+        scoreboardConfig = YamlConfiguration.loadConfiguration(scoreboardFile);
+    }
+
+    private void saveScoreboardConfig() {
+        try { scoreboardConfig.save(scoreboardFile); }
+        catch (java.io.IOException ex) { getLogger().severe("Could not save scoreboard.yml: " + ex.getMessage()); }
     }
 
     private boolean isTabSidebarAvailable() {
