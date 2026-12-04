@@ -137,10 +137,10 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         Mode mode;
         try {
             mode = stored == null
-                ? Mode.valueOf(getConfig().getString("default-mode", "LEGACY").toUpperCase(Locale.ROOT))
+                ? Mode.valueOf(getConfig().getString("default-mode", "TAB_SIDEBAR").toUpperCase(Locale.ROOT))
                 : Mode.valueOf(stored);
         } catch (IllegalArgumentException ex) {
-            mode = Mode.LEGACY;
+            mode = Mode.TAB_SIDEBAR;
         }
         modes.put(player.getUniqueId(), mode);
         if (mode == Mode.TAB_SIDEBAR && !isTabSidebarAvailable()) {
@@ -182,10 +182,11 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private void openSelector(Player player) {
         Mode current = modes.getOrDefault(player.getUniqueId(), Mode.LEGACY);
         List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(ActionButton.builder(Component.text((current == Mode.TAB_SIDEBAR ? "✓ " : "") + "TAB Sidebar"))
-            .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_tab"), null)).build());
-        buttons.add(ActionButton.builder(Component.text((current == Mode.LEGACY ? "✓ " : "") + "Legacy Sidebar"))
-            .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_legacy"), null)).build());
+        String modeButtonLabel = current == Mode.TAB_SIDEBAR
+            ? "Currently using: TAB Sidebar  →  Switch to Legacy"
+            : "Currently using: Legacy Sidebar  →  Switch to TAB";
+        buttons.add(ActionButton.builder(Component.text("▶ " + modeButtonLabel))
+            .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_switch"), null)).build());
 
         if (current == Mode.LEGACY) {
             for (String feature : FEATURES) {
@@ -196,13 +197,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             }
         }
 
-        String modeName = current == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar";
-        String description = "Choose your sidebar scoreboard.\\nCurrent mode: " + modeName;
-        if (current == Mode.LEGACY) description += "\\nToggle the Legacy Sidebar lines below.";
-        final String dialogDescription = description;
         Dialog dialog = Dialog.create(builder -> builder.empty()
             .base(DialogBase.builder(Component.text("Scoreboard Settings"))
-                .body(List.of(DialogBody.plainMessage(Component.text(dialogDescription))))
                 .canCloseWithEscape(true)
                 .build())
             .type(DialogType.multiAction(buttons, null, 1))
@@ -216,11 +212,9 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         Player player = connection.getPlayer();
         if (!player.hasPermission("donixscoreboard.use") || isBedrock(player)) return;
         String key = event.getIdentifier().value();
-        if (key.equals("mode_tab")) {
-            setMode(player, Mode.TAB_SIDEBAR);
-            openSelector(player);
-        } else if (key.equals("mode_legacy")) {
-            setMode(player, Mode.LEGACY);
+        if (key.equals("mode_switch")) {
+            Mode current = modes.getOrDefault(player.getUniqueId(), Mode.TAB_SIDEBAR);
+            setMode(player, current == Mode.TAB_SIDEBAR ? Mode.LEGACY : Mode.TAB_SIDEBAR);
             openSelector(player);
         } else if (key.startsWith("feature_")) {
             String feature = key.substring("feature_".length());
