@@ -49,6 +49,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        enforceTabDefault();
         loadScoreboardConfig();
         getServer().getPluginManager().registerEvents(this, this);
 
@@ -69,6 +70,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                     return true;
                 }
                 reloadConfig();
+                enforceTabDefault();
                 loadScoreboardConfig();
                 if (refreshTask != null) refreshTask.cancel();
                 refreshTask = Bukkit.getScheduler().runTaskTimer(this,
@@ -140,6 +142,14 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         hiddenPlayers.remove(id);
         legacyBoards.remove(id);
         originalBoards.remove(id);
+    }
+
+    private void enforceTabDefault() {
+        // Migrate existing installations whose bundled/default config still says LEGACY.
+        if (!"TAB_SIDEBAR".equalsIgnoreCase(getConfig().getString("default-mode", ""))) {
+            getConfig().set("default-mode", "TAB_SIDEBAR");
+            saveConfig();
+        }
     }
 
     private void loadPlayer(Player player) {
