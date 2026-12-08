@@ -1,4 +1,4 @@
-# Editable sidebar layout. Changes are read when the plugin starts.
+# Editable sidebar layouts. Enable exactly one layout for the Legacy Sidebar.
 scoreboard:
   enabled: true
   toggle-command: /sb
@@ -7,20 +7,39 @@ scoreboard:
   delay-on-join-milliseconds: 0
   scoreboards:
     scoreboard-java:
-      # DonixScoreBoard is Java-only; Bedrock players are excluded through Floodgate.
-      display-condition: '%bedrock%=false'
-      title: <shadow:#000000:1> &f%player_name% &8(&#00B2FF%ping%&8)
+      enabled: false
+      # Original compact layout. Set enabled: true to use this instead of modern.
+      display-condition: "%bedrock%=false"
+      title: "<shadow:#000000:1> &f%player_name% &8(&#00B2FF%ping%&8)"
       lines:
-      - ''
-      - <shadow:#000000:1> &#aaff00$ &f%vault_eco_balance_formatted%
-      - <shadow:#000000:1> &#A303F9★ &f%glazeshards_shards%
-      - <shadow:#000000:1> &#FF0000🗡 &f%statistic_player_kills%
-      - <shadow:#000000:1> &#ff9832☠ &f%statistic_deaths%
-      - <shadow:#000000:1> &#00B2FF⌛ &f%keyall_keyall%
-      - <shadow:#000000:1> &#00B2FF⚐ &f%team_team%
-      - <shadow:#000000:1> &#EAFF1D⌚ &f%statistic_time_played:days%d %statistic_time_played:hours%h
-        %statistic_time_played:minutes%m
-      - ''
+        - ""
+        - "<shadow:#000000:1> &#aaff00$ &f%vault_eco_balance_formatted%"
+        - "<shadow:#000000:1> &#A303F9★ &f%glazeshards_shards%"
+        - "<shadow:#000000:1> &#FF0000🗡 &f%statistic_player_kills%"
+        - "<shadow:#000000:1> &#ff9832☠ &f%statistic_deaths%"
+        - "<shadow:#000000:1> &#00B2FF⌛ &f%keyall_keyall%"
+        - "<shadow:#000000:1> &#00B2FF⚐ &f%team_team%"
+        - "<shadow:#000000:1> &#EAFF1D⌚ &f%statistic_time_played:days%d %statistic_time_played:hours%h %statistic_time_played:minutes%m"
+        - ""
+    modern:
+      enabled: true
+      display-condition: "%bedrock%=false"
+      title: "<shadow:#000000:1>&#00B2FF&l MANILAMC &7(&#00B2FF%server_online%&7)"
+      lines:
+        - "     <shadow:#000000:1>&7⌚ %server_time_MMM dd, yyyy%"
+        - ""
+        - "<shadow:#000000:1> &#00B2FF%player_name% &8(&7%ping%&8)"
+        - "<shadow:#000000:1> &#FCD05C👑 &fRank: %luckperms_prefix%"
+        - "<shadow:#000000:1> &#aaff00&l$ &fMoney: &#aaff00%vault_eco_balance_formatted%"
+        - "<shadow:#000000:1> &#A303F9★ &fShards: &#A303F9%glazeshards_shards%"
+        - "<shadow:#000000:1> &#FF0000🗡 &fKills: &#FF0000%statistic_player_kills%"
+        - "<shadow:#000000:1> &#ff9832☠ &fDeaths: &#ff9832%statistic_deaths%"
+        - "<shadow:#000000:1> &#00B2FF⌛ &fKeyall: &#00B2FF%keyall_keyall%"
+        - "<shadow:#000000:1> &#00B2FF⚐ &fTeam: &#00B2FF%team_team%"
+        - "<shadow:#000000:1> &#EAFF1D⌚ &fPlaytime: &#EAFF1D%statistic_time_played:days%d %statistic_time_played:hours%h %statistic_time_played:minutes%m"
+        - "<shadow:#000000:1> &#00B2FF🪓 %animation:tablol%"
+        - ""
+        - "<shadow:#000000:1> &#B0B0B0ᴊᴏɪɴ ᴅɪѕᴄᴏʀᴅ /discord"
   player-visibility:
     33f9200c-d80c-394b-af00-4673a38d323e: true
 
