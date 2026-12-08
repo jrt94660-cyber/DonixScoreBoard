@@ -199,7 +199,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private void openSelector(Player player) {
-        Mode current = modes.getOrDefault(player.getUniqueId(), Mode.LEGACY);
+        Mode current = modes.getOrDefault(player.getUniqueId(), Mode.TAB_SIDEBAR);
         List<ActionButton> buttons = new ArrayList<>();
         String modeButtonLabel = current == Mode.TAB_SIDEBAR
             ? "Currently using: TAB Sidebar  →  Switch to Legacy"
@@ -256,7 +256,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             setTabSidebarVisible(player, false);
             return;
         }
-        Mode mode = modes.getOrDefault(id, Mode.LEGACY);
+        Mode mode = modes.getOrDefault(id, Mode.TAB_SIDEBAR);
         Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
 
         if (mode == Mode.TAB_SIDEBAR) {
