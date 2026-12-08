@@ -277,6 +277,12 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         Mode mode = modes.getOrDefault(id, Mode.TAB_SIDEBAR);
         Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
 
+        if (mode == Mode.LEGACY && getActiveScoreboardKey() == null) {
+            player.setScoreboard(original);
+            setTabSidebarVisible(player, false);
+            return;
+        }
+
         if (mode == Mode.TAB_SIDEBAR) {
             player.setScoreboard(original);
             if (!setTabSidebarVisible(player, true)) {
@@ -298,10 +304,14 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             getLogger().severe("Cannot create Legacy Sidebar: the server scoreboard manager is unavailable.");
             return;
         }
+        String layoutKey = getActiveScoreboardKey();
+        if (layoutKey == null) return;
+        String layoutPath = "scoreboard.scoreboards." + layoutKey;
+
         Scoreboard board = legacyBoards.computeIfAbsent(player.getUniqueId(),
             ignored -> Bukkit.getScoreboardManager().getNewScoreboard());
 
-        String title = scoreboardConfig.getString("scoreboard.scoreboards.scoreboard-java.title", "<aqua>Scoreboard");
+        String title = scoreboardConfig.getString(layoutPath + ".title", "<aqua>Scoreboard");
         Objective sidebar = board.getObjective("dx_side");
         if (sidebar == null) {
             sidebar = board.registerNewObjective("dx_side", Criteria.DUMMY, mm(translateFormatting(expand(player, title))));
@@ -312,9 +322,9 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         // Hide the default red score values shown at the right of each sidebar line.
         sidebar.numberFormat(NumberFormat.blank());
 
-        List<String> lines = new ArrayList<>(scoreboardConfig.getStringList("scoreboard.scoreboards.scoreboard-java.lines"));
+        List<String> lines = new ArrayList<>(scoreboardConfig.getStringList(layoutPath + ".lines"));
         if (lines.isEmpty()) {
-            getLogger().warning("scoreboard.yml has no lines under scoreboard.scoreboards.scoreboard-java.lines; using config.yml legacy.lines as fallback.");
+            getLogger().warning("scoreboard.yml has no lines under " + layoutPath + ".lines; using config.yml legacy.lines as fallback.");
             lines = new ArrayList<>(getConfig().getStringList("legacy.lines"));
         }
         // Clear the previous objective entries and only the line teams owned by this plugin.
@@ -343,6 +353,23 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
             sidebar.getScore(entry).setScore(score--);
         }
         player.setScoreboard(board);
+    }
+
+    private String getActiveScoreboardKey() {
+        org.bukkit.configuration.ConfigurationSection layouts =
+            scoreboardConfig.getConfigurationSection("scoreboard.scoreboards");
+        if (layouts == null) return null;
+
+        boolean hasExplicitEnableFlags = false;
+        for (String key : layouts.getKeys(false)) {
+            String path = "scoreboard.scoreboards." + key;
+            if (scoreboardConfig.contains(path + ".enabled")) hasExplicitEnableFlags = true;
+            if (scoreboardConfig.getBoolean(path + ".enabled", false)) return key;
+        }
+
+        // Backward compatibility: older configurations had only scoreboard-java and no enabled flags.
+        if (!hasExplicitEnableFlags && layouts.contains("scoreboard-java")) return "scoreboard-java";
+        return null;
     }
 
     private String uniqueEntry(int index) {
