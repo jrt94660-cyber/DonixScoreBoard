@@ -50,6 +50,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         enforceTabDefault();
+        resetPlayerModesOnStartup();
         loadScoreboardConfig();
         getServer().getPluginManager().registerEvents(this, this);
 
@@ -142,6 +143,12 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         hiddenPlayers.remove(id);
         legacyBoards.remove(id);
         originalBoards.remove(id);
+    }
+
+    private void resetPlayerModesOnStartup() {
+        // Mode selections are session-specific: every server/plugin startup begins in TAB mode.
+        getConfig().set("player-modes", null);
+        saveConfig();
     }
 
     private void enforceTabDefault() {
