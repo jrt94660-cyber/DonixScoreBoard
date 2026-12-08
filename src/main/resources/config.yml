@@ -1,6 +1,6 @@
 # Default sidebar mode for players who have not selected a mode yet.
 # Options: TAB_SIDEBAR, LEGACY
-default-mode: TAB_SIDEBAR
+default-mode: LEGACY
 
 # Refresh interval for the custom Legacy Sidebar (20 ticks = 1 second).
 refresh-interval: 20
