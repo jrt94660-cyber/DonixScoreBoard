@@ -49,7 +49,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        enforceTabDefault();
+        enforceLegacyDefault();
         resetPlayerModesOnStartup();
         loadScoreboardConfig();
         getServer().getPluginManager().registerEvents(this, this);
@@ -71,7 +71,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                     return true;
                 }
                 reloadConfig();
-                enforceTabDefault();
+                enforceLegacyDefault();
                 loadScoreboardConfig();
                 if (refreshTask != null) refreshTask.cancel();
                 refreshTask = Bukkit.getScheduler().runTaskTimer(this,
@@ -152,10 +152,10 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         saveConfig();
     }
 
-    private void enforceTabDefault() {
-        // Migrate existing installations whose bundled/default config still says LEGACY.
-        if (!"TAB_SIDEBAR".equalsIgnoreCase(getConfig().getString("default-mode", ""))) {
-            getConfig().set("default-mode", "TAB_SIDEBAR");
+    private void enforceLegacyDefault() {
+        // Modern is the default custom layout; do not select TAB Sidebar on startup.
+        if (!"LEGACY".equalsIgnoreCase(getConfig().getString("default-mode", ""))) {
+            getConfig().set("default-mode", "LEGACY");
             saveConfig();
         }
     }
