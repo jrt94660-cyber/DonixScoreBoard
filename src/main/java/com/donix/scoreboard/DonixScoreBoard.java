@@ -182,10 +182,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private void setMode(Player player, Mode mode) {
-        if (mode == Mode.TAB_SIDEBAR && !isTabSidebarAvailable()) {
-            player.sendMessage(message("tab-unavailable"));
-            return;
-        }
         modes.put(player.getUniqueId(), mode);
         getConfig().set("player-modes." + player.getUniqueId(), mode.name());
         saveConfig();
