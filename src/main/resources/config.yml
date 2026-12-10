@@ -1,8 +1,9 @@
 # Default sidebar mode for players who have not selected a mode yet.
-# Options: TAB_SIDEBAR, LEGACY
-default-mode: LEGACY
+# Every player starts in Modern when joining. /scb can switch to Legacy.
+# Options: MODERN, LEGACY
+default-mode: MODERN
 
-# Refresh interval for the custom Legacy Sidebar (20 ticks = 1 second).
+# Refresh interval for the custom sidebar (20 ticks = 1 second).
 refresh-interval: 20
 
 legacy:
@@ -22,7 +23,7 @@ legacy:
     - "<white>Ping: <#FBBF24>%ping%ms"
     - "<gray>----------------"
 
-# Toggle individual information lines in Legacy Sidebar.
+# Toggle individual information lines in either custom layout.
 # Use MiniMessage color tags in every title/line to choose any supported color.
 # PlaceholderAPI is optional. Install it and the relevant expansions/plugins
 # to resolve placeholders from your economy, statistics, keys, and teams plugins.
@@ -52,5 +53,4 @@ features:
 messages:
   prefix: "<dark_gray>[<aqua>DonixScoreBoard</aqua>]</dark_gray> "
   switched: "<green>Sidebar changed to <white>%mode%</white>.</green>"
-  tab-unavailable: "<red>TAB Sidebar is unavailable. Make sure the TAB plugin and its scoreboard feature are enabled.</red>"
   no-permission: "<red>You do not have permission.</red>"
