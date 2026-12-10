@@ -1,10 +1,10 @@
 name: DonixScoreBoard
-version: 1.0.8
+version: 1.0.9
 main: com.donix.scoreboard.DonixScoreBoard
 api-version: '1.21'
-softdepend: [LuckPerms, TAB, floodgate, PlaceholderAPI]
+softdepend: [LuckPerms, floodgate, PlaceholderAPI]
 authors: [jrt94660-cyber]
-description: Java-only selector between TAB's sidebar and a custom legacy sidebar.
+description: Java-only selector between Modern and Legacy custom sidebars.
 commands:
   scb:
     description: Open the sidebar scoreboard selector.
