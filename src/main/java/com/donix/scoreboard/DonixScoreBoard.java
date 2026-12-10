@@ -30,7 +30,6 @@ import org.bukkit.scheduler.BukkitTask;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
 import io.papermc.paper.connection.PlayerGameConnection;
 
-import java.lang.reflect.Method;
 import java.util.*;
 
 public final class DonixScoreBoard extends JavaPlugin implements Listener {
@@ -44,12 +43,12 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private File scoreboardFile;
     private final Set<UUID> hiddenPlayers = new HashSet<>();
 
-    private enum Mode { TAB_SIDEBAR, LEGACY }
+    private enum Mode { MODERN, LEGACY }
 
     @Override
     public void onEnable() {
         saveDefaultConfig();
-        enforceLegacyDefault();
+        enforceModernDefault();
         resetPlayerModesOnStartup();
         loadScoreboardConfig();
         getServer().getPluginManager().registerEvents(this, this);
@@ -71,7 +70,7 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
                     return true;
                 }
                 reloadConfig();
-                enforceLegacyDefault();
+                enforceModernDefault();
                 loadScoreboardConfig();
                 if (refreshTask != null) refreshTask.cancel();
                 refreshTask = Bukkit.getScheduler().runTaskTimer(this,
@@ -124,7 +123,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) {
             Scoreboard original = originalBoards.get(player.getUniqueId());
             if (original != null) player.setScoreboard(original);
-            setTabSidebarVisible(player, true);
         }
         legacyBoards.clear();
         originalBoards.clear();
@@ -146,16 +144,16 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     }
 
     private void resetPlayerModesOnStartup() {
-        // Mode selections are session-specific: every server/plugin startup begins in TAB mode.
+        // Mode selections are session-specific: every server/plugin startup begins in Modern mode.
         getConfig().set("player-modes", null);
         getConfig().set("players", null); // Remove legacy mode storage so it cannot override the TAB startup default.
         saveConfig();
     }
 
-    private void enforceLegacyDefault() {
-        // Modern is the default custom layout; do not select TAB Sidebar on startup.
-        if (!"LEGACY".equalsIgnoreCase(getConfig().getString("default-mode", ""))) {
-            getConfig().set("default-mode", "LEGACY");
+    private void enforceModernDefault() {
+        // Every player starts with the Modern custom layout by default.
+        if (!"MODERN".equalsIgnoreCase(getConfig().getString("default-mode", ""))) {
+            getConfig().set("default-mode", "MODERN");
             saveConfig();
         }
     }
@@ -163,28 +161,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private void loadPlayer(Player player) {
         if (isBedrock(player)) return;
         originalBoards.putIfAbsent(player.getUniqueId(), player.getScoreboard());
-        String stored = getConfig().getString("player-modes." + player.getUniqueId());
-        if (stored == null) {
-            String legacyStored = getConfig().getString("players." + player.getUniqueId());
-            if (legacyStored != null && !legacyStored.contains(".")) {
-                stored = legacyStored;
-                getConfig().set("player-modes." + player.getUniqueId(), stored);
-            }
-        }
-        Mode mode;
-        try {
-            mode = stored == null
-                ? Mode.valueOf(getConfig().getString("default-mode", "TAB_SIDEBAR").toUpperCase(Locale.ROOT))
-                : Mode.valueOf(stored);
-        } catch (IllegalArgumentException ex) {
-            mode = Mode.TAB_SIDEBAR;
-        }
-        modes.put(player.getUniqueId(), mode);
-        if (mode == Mode.TAB_SIDEBAR && !isTabSidebarAvailable()) {
-            getLogger().warning("TAB Sidebar mode is saved for " + player.getName()
-                + " but TAB's scoreboard feature is unavailable. Falling back to Legacy Sidebar.");
-            modes.put(player.getUniqueId(), Mode.LEGACY);
-        }
+        // Joining always starts in Modern, regardless of the previous session's selection.
+        modes.put(player.getUniqueId(), Mode.MODERN);
         boolean hidden = scoreboardConfig.getBoolean("scoreboard.hidden-by-default", false);
         String visibilityPath = "scoreboard.player-visibility." + player.getUniqueId();
         if (scoreboardConfig.getBoolean("scoreboard.remember-toggle-choice", true) && scoreboardConfig.contains(visibilityPath)) hidden = !scoreboardConfig.getBoolean(visibilityPath);
@@ -212,16 +190,16 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         getConfig().set("player-modes." + player.getUniqueId(), mode.name());
         saveConfig();
         render(player);
-        String display = mode == Mode.TAB_SIDEBAR ? "TAB Sidebar" : "Legacy Sidebar";
+        String display = mode == Mode.MODERN ? "Modern" : "Legacy";
         player.sendMessage(message("switched").replaceText(b -> b.matchLiteral("%mode%").replacement(display)));
     }
 
     private void openSelector(Player player) {
-        Mode current = modes.getOrDefault(player.getUniqueId(), Mode.TAB_SIDEBAR);
+        Mode current = modes.getOrDefault(player.getUniqueId(), Mode.MODERN);
         List<ActionButton> buttons = new ArrayList<>();
-        String modeButtonLabel = current == Mode.TAB_SIDEBAR
-            ? "Currently using: TAB Sidebar  →  Switch to Legacy"
-            : "Currently using: Legacy Sidebar  →  Switch to TAB";
+        String modeButtonLabel = current == Mode.MODERN
+            ? "Currently using: Modern  →  Switch to Legacy"
+            : "Currently using: Legacy  →  Switch to Modern";
         buttons.add(ActionButton.builder(Component.text("▶ " + modeButtonLabel))
             .action(DialogAction.customClick(Key.key("donixscoreboard", "mode_switch"), null)).build());
 
@@ -250,8 +228,8 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         if (!player.hasPermission("donixscoreboard.use") || isBedrock(player)) return;
         String key = event.getIdentifier().value();
         if (key.equals("mode_switch")) {
-            Mode current = modes.getOrDefault(player.getUniqueId(), Mode.TAB_SIDEBAR);
-            setMode(player, current == Mode.TAB_SIDEBAR ? Mode.LEGACY : Mode.TAB_SIDEBAR);
+            Mode current = modes.getOrDefault(player.getUniqueId(), Mode.MODERN);
+            setMode(player, current == Mode.MODERN ? Mode.LEGACY : Mode.MODERN);
             openSelector(player);
         } else if (key.startsWith("feature_")) {
             String feature = key.substring("feature_".length());
@@ -271,41 +249,24 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         if (!scoreboardConfig.getBoolean("scoreboard.enabled", true) || hiddenPlayers.contains(id)) {
             Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
             player.setScoreboard(original);
-            setTabSidebarVisible(player, false);
             return;
         }
-        Mode mode = modes.getOrDefault(id, Mode.TAB_SIDEBAR);
+
+        Mode mode = modes.getOrDefault(id, Mode.MODERN);
         Scoreboard original = originalBoards.computeIfAbsent(id, ignored -> player.getScoreboard());
-
-        if (mode == Mode.LEGACY && getActiveScoreboardKey() == null) {
+        String layoutKey = getLayoutKey(mode);
+        if (layoutKey == null) {
             player.setScoreboard(original);
-            setTabSidebarVisible(player, false);
             return;
         }
-
-        if (mode == Mode.TAB_SIDEBAR) {
-            player.setScoreboard(original);
-            if (!setTabSidebarVisible(player, true)) {
-                getLogger().warning("Could not enable TAB Sidebar for " + player.getName()
-                    + "; reverting to Legacy Sidebar.");
-                modes.put(id, Mode.LEGACY);
-                getConfig().set("player-modes." + id, Mode.LEGACY.name());
-                saveConfig();
-                renderLegacy(player);
-            }
-            return;
-        }
-        setTabSidebarVisible(player, false);
-        renderLegacy(player);
+        renderLayout(player, layoutKey);
     }
 
-    private void renderLegacy(Player player) {
+    private void renderLayout(Player player, String layoutKey) {
         if (Bukkit.getScoreboardManager() == null) {
             getLogger().severe("Cannot create Legacy Sidebar: the server scoreboard manager is unavailable.");
             return;
         }
-        String layoutKey = getActiveScoreboardKey();
-        if (layoutKey == null) return;
         String layoutPath = "scoreboard.scoreboards." + layoutKey;
 
         Scoreboard board = legacyBoards.computeIfAbsent(player.getUniqueId(),
@@ -355,20 +316,15 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
         player.setScoreboard(board);
     }
 
-    private String getActiveScoreboardKey() {
-        org.bukkit.configuration.ConfigurationSection layouts =
-            scoreboardConfig.getConfigurationSection("scoreboard.scoreboards");
-        if (layouts == null) return null;
+    private String getLayoutKey(Mode mode) {
+        String preferred = mode == Mode.MODERN ? "modern" : "legacy";
+        if (scoreboardConfig.isConfigurationSection("scoreboard.scoreboards." + preferred)) return preferred;
 
-        boolean hasExplicitEnableFlags = false;
-        for (String key : layouts.getKeys(false)) {
-            String path = "scoreboard.scoreboards." + key;
-            if (scoreboardConfig.contains(path + ".enabled")) hasExplicitEnableFlags = true;
-            if (scoreboardConfig.getBoolean(path + ".enabled", false)) return key;
+        // Compatibility with older configs that named the original Legacy layout scoreboard-java.
+        if (mode == Mode.LEGACY
+                && scoreboardConfig.isConfigurationSection("scoreboard.scoreboards.scoreboard-java")) {
+            return "scoreboard-java";
         }
-
-        // Backward compatibility: older configurations had only scoreboard-java and no enabled flags.
-        if (!hasExplicitEnableFlags && layouts.contains("scoreboard-java")) return "scoreboard-java";
         return null;
     }
 
@@ -390,38 +346,6 @@ public final class DonixScoreBoard extends JavaPlugin implements Listener {
     private void saveScoreboardConfig() {
         try { scoreboardConfig.save(scoreboardFile); }
         catch (java.io.IOException ex) { getLogger().severe("Could not save scoreboard.yml: " + ex.getMessage()); }
-    }
-
-    private boolean isTabSidebarAvailable() {
-        if (!Bukkit.getPluginManager().isPluginEnabled("TAB")) return false;
-        try {
-            Object api = Class.forName("me.neznamy.tab.api.TabAPI").getMethod("getInstance").invoke(null);
-            Object manager = api.getClass().getMethod("getScoreboardManager").invoke(api);
-            return manager != null;
-        } catch (ReflectiveOperationException | LinkageError ex) {
-            return false;
-        }
-    }
-
-    private boolean setTabSidebarVisible(Player player, boolean visible) {
-        if (!Bukkit.getPluginManager().isPluginEnabled("TAB")) return false;
-        try {
-            Class<?> apiClass = Class.forName("me.neznamy.tab.api.TabAPI");
-            Object api = apiClass.getMethod("getInstance").invoke(null);
-            Object tabPlayer = apiClass.getMethod("getPlayer", UUID.class).invoke(api, player.getUniqueId());
-            Object manager = apiClass.getMethod("getScoreboardManager").invoke(api);
-            if (tabPlayer == null || manager == null) return false;
-            for (Method method : manager.getClass().getMethods()) {
-                if (method.getName().equals("setScoreboardVisible") && method.getParameterCount() == 3) {
-                    method.invoke(manager, tabPlayer, visible, false);
-                    return true;
-                }
-            }
-            return false;
-        } catch (ReflectiveOperationException | LinkageError | RuntimeException ex) {
-            getLogger().warning("TAB API call failed: " + ex.getClass().getSimpleName() + ": " + ex.getMessage());
-            return false;
-        }
     }
 
     /**
